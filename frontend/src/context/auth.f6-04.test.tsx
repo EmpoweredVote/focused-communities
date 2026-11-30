@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
  * API's httpOnly cookie (`/auth/session`).
  *
  * Each test plants a recognisable token where the old code could get one
- * (storage, the sign-in hand-off, the session reply) and then reads every value
+ * (storage, the address, the session reply) and then reads every value
  * in both storage areas. The first assertion of the first test is the positive
  * control: the scan does see a planted value.
  *
@@ -68,6 +68,16 @@ const sessionGives = (token: string): Route => (url) =>
   url.endsWith('/auth/session') ? json(200, { access_token: token, refresh_token: 'RT' }) : undefined
 const sessionAnswers = (status: number): Route => (url) =>
   url.endsWith('/auth/session') ? json(status, {}) : undefined
+/** The first session check gives `token`; every later one gives `then`. */
+const sessionGivesOnce = (token: string, then: () => Response): Route => {
+  let asked = 0
+  return (url) =>
+    url.endsWith('/auth/session')
+      ? asked++ === 0
+        ? json(200, { access_token: token, refresh_token: 'RT' })
+        : then()
+      : undefined
+}
 
 let openSpy: ReturnType<typeof vi.spyOn>
 
@@ -143,12 +153,18 @@ describe('Focused Communities keeps the access token out of browser storage (aud
     expect(sessionStorage.getItem('ev_token')).toBeNull()
   })
 
-  it('takes the sign-in hand-off from the address, clears it, and stores nothing', async () => {
+  it('refuses a token in the address (audit F6-05)', async () => {
+    // A link holding someone else's token must not sign the visitor into that
+    // account. The cookie check answers 401: the visitor is not signed in.
     window.history.replaceState(null, '', `/#access_token=${SECRET}`)
-    const { renderApp, state } = await load()
+    const { apiFetch, renderApp, state } = await load()
     renderApp()
-    await waitFor(() => expect(state()).toBe('connected'))
+    await waitFor(() => expect(state()).toBe('inform'))
     expect(window.location.hash).toBe('')
+
+    await apiFetch('/api/thing')
+    expect(lastBearer('/api/thing')).toBeNull()
+    expect(calls('/account/me').some(([, init]) => bearerOf(init) === `Bearer ${SECRET}`)).toBe(false)
     expect(holdsSecret()).toBe(false)
   })
 
@@ -169,8 +185,9 @@ describe('Focused Communities keeps the access token out of browser storage (aud
   })
 
   it('a 401 gets a new token from the cookie and retries once, storing nothing', async () => {
-    window.history.replaceState(null, '', '/#access_token=stale-token')
-    routes.unshift(sessionGives(SECRET))
+    routes.unshift(
+      sessionGivesOnce('stale-token', () => json(200, { access_token: SECRET, refresh_token: 'RT' })),
+    )
     routes.unshift((url, init) =>
       url.endsWith('/api/thing')
         ? bearerOf(init) === `Bearer ${SECRET}`
@@ -187,8 +204,7 @@ describe('Focused Communities keeps the access token out of browser storage (aud
   })
 
   it('a server error from the session check does NOT sign the reader out', async () => {
-    window.history.replaceState(null, '', '/#access_token=still-good')
-    routes.unshift(sessionAnswers(503))
+    routes.unshift(sessionGivesOnce('still-good', () => json(503, {})))
     routes.unshift((url) => (url.endsWith('/api/thing') ? json(401, {}) : undefined))
     const { apiFetch, renderApp, state } = await load()
     renderApp()
@@ -201,8 +217,7 @@ describe('Focused Communities keeps the access token out of browser storage (aud
   })
 
   it('a 401 on the account check with the session check down keeps the token', async () => {
-    window.history.replaceState(null, '', '/#access_token=still-good')
-    routes.unshift(sessionAnswers(503))
+    routes.unshift(sessionGivesOnce('still-good', () => json(503, {})))
     routes.unshift((url) => (url.endsWith('/account/me') ? json(401, {}) : undefined))
     const { apiFetch, renderApp, state } = await load()
     renderApp()
