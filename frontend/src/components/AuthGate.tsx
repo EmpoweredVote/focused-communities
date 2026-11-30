@@ -1,4 +1,5 @@
 import { useAuth } from '../context/auth';
+import { loginUrl } from '../lib/session';
 
 interface AuthGateProps {
   children: React.ReactNode;
@@ -15,7 +16,10 @@ export function AuthGate({ children, action = 'post' }: AuthGateProps) {
   }
 
   if (auth.state === 'inform') {
-    const signInUrl = `${import.meta.env.VITE_ACCOUNTS_API_URL ?? 'https://accounts.empowered.vote'}/login?redirect=${encodeURIComponent(window.location.href)}`;
+    // The real sign-in page in production, the local copy (/dev-sign-in) in dev.
+    // It opens in a new tab; AuthProvider asks the cookie again when the reader
+    // comes back to this one.
+    const signInUrl = loginUrl();
     return (
       <div className="border border-border-light rounded-lg p-4">
         <textarea

@@ -26,7 +26,8 @@ export type AccessState =
 export interface AuthContextValue {
   auth: AccessState;
   signIn: (redirectBack?: string) => void;
-  signOut: () => void;
+  /** Ends the session at the accounts API (clears its cookie), then forgets the in-memory token. */
+  signOut: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

@@ -50,7 +50,7 @@ const FIELD_LABEL: Record<ClaimSide, string> = {
  * drafts about the same claim and must not share a slot.
  *
  * The viewer is the third term, and the one that was missing: `signOut()`
- * removes `ev_token` and leaves localStorage's drafts where they are, so on a
+ * forgets the token and leaves localStorage's drafts where they are, so on a
  * shared device the next reader opening the same composer found the previous
  * reader's half-written argument in it. Same reasoning as the query keys —
  * anything that can hold one reader's words carries who they were.

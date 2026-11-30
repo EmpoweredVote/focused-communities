@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { apiFetch } from '../lib/apiFetch'
 import { useAuth } from '../context/auth'
+import { session } from '../lib/session'
 import type {
   Claim,
   ClaimNode,
@@ -44,7 +45,7 @@ function tokenFingerprint(token: string): string {
  * `'anon'` for everyone without a `user` was not enough (I3). `detectUserState`
  * returns a bare `{ state: 'inform' }` both for a signed-out visitor and for a
  * signed-in account whose tier is inform — while `apiFetch` attaches the
- * `ev_token` bearer header regardless of auth state, so the inform account's
+ * bearer token regardless of auth state, so the inform account's
  * request is authenticated and what comes back is that account's body,
  * `myRating` included. Two inform accounts on one device, or one account
  * demoted to inform, keyed identically: React Query served the cached bodies
@@ -54,10 +55,9 @@ function tokenFingerprint(token: string): string {
  * of the token when there is a token but no account, and 'anon' only when
  * there is genuinely nobody.
  *
- * localStorage is read during render rather than subscribed to, which is sound
- * here only because every path that changes the token also changes `auth`:
- * sign-in through the hash, the `storage` listener in AuthProvider, and
- * signOut() all call setAuth, and that is what re-runs this.
+ * The token is read from the in-memory holder (src/lib/session.ts, audit
+ * F6-04) and subscribed to, because it can now change without `auth` changing:
+ * a 401 in apiFetch swaps in a fresh token from the accounts cookie.
  *
  * Queries also wait for auth to resolve: fetching while the viewer is unknown
  * shows a signed-in reader the anonymous ratings first and then swaps them
@@ -65,12 +65,12 @@ function tokenFingerprint(token: string): string {
  */
 export function useViewer(): { viewer: string; authReady: boolean } {
   const { auth } = useAuth()
+  const token = useSyncExternalStore(session.subscribe, session.get)
   let viewer = 'anon'
   if ('user' in auth) {
     viewer = auth.user.id
-  } else {
-    const token = localStorage.getItem('ev_token')
-    if (token) viewer = `token:${tokenFingerprint(token)}`
+  } else if (token) {
+    viewer = `token:${tokenFingerprint(token)}`
   }
   return { viewer, authReady: auth.state !== 'loading' }
 }

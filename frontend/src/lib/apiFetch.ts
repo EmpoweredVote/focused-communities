@@ -1,5 +1,6 @@
 import { demoThreadResponse } from '../mocks/demoThreads';
 import { demoClaimResponse, isDemoClaimPath } from '../mocks/demoClaims';
+import { initSession, loginUrl, session } from './session';
 
 // The API now lives in the accounts engine under /fc (see FROZEN.md). Production builds set
 // VITE_API_BASE_URL; the fallback keeps a build that forgot it pointed at the engine instead of
@@ -137,25 +138,43 @@ export async function apiFetch<T>(
     if (demo === null) return { ok: false, error: 'Not found', status: 404 };
     if (demo !== undefined) return { ok: true, data: demo as T };
   }
-  const token = localStorage.getItem('ev_token');
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...(options?.headers as Record<string, string> | undefined),
+  // The token lives in memory (./session.ts, audit F6-04). Wait for the
+  // start-up check so the first request of a signed-in visitor carries it.
+  await initSession();
+  const token = session.get();
+  const send = (bearer: string | null) => {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...(options?.headers as Record<string, string> | undefined),
+    };
+    if (bearer) {
+      headers['Authorization'] = `Bearer ${bearer}`;
+    }
+    return fetch(resolveUrl(path), { ...options, headers });
   };
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
   let response: Response;
   try {
-    response = await fetch(resolveUrl(path), { ...options, headers });
+    response = await send(token);
+    // A 401 with a token: the token may just have expired. Ask the cookie for
+    // a fresh one and retry once. If the session check itself fails (server or
+    // network), the token is kept — a server error never signs anyone out.
+    if (response.status === 401 && token) {
+      const refreshed = await session.refresh();
+      if (refreshed.status === 'unavailable') {
+        return { ok: false, error: 'Could not check your sign-in. Try again shortly.', status: 401 };
+      }
+      if (refreshed.status === 'authenticated') {
+        response = await send(refreshed.accessToken);
+      }
+    }
   } catch {
     return { ok: false, error: 'Network error', status: 0 };
   }
   if (response.status === 401) {
-    window.open(
-      `https://accounts.empowered.vote/login?redirect=${encodeURIComponent(window.location.href)}`,
-      '_blank'
-    );
+    // Sign-in opens in a new tab so this page keeps what the reader was doing.
+    // When they come back, AuthProvider asks the cookie again (it listens for
+    // the tab regaining focus while signed out).
+    window.open(loginUrl(), '_blank');
     return { ok: false, error: 'Session expired - sign in to continue', status: 401 };
   }
   if (!response.ok) {

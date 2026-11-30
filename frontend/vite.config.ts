@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { rewriteSetCookieForLocalhost } from '@empoweredvote/ev-ui/dev'
 
 // https://vite.dev/config/
 // Local dev reads the LIVE public API by default, so a fresh clone with no
@@ -28,6 +29,27 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           secure: true,
           rewrite: (path) => path.replace(/^\/compass-api/, '/api'),
+        },
+        // The accounts API's /api (sign-in, session, account): src/lib/session.ts.
+        // `/api` is taken by this app's own API above, hence the prefix. Its
+        // sign-in cookie is set for `.empowered.vote`, which a browser will not
+        // store for localhost, so it is rewritten here (ev-ui, security audit
+        // F6-04): the local sign-in page (/dev-sign-in) and the cookie session
+        // check then work with no setup. Dev only.
+        '/accounts-api': {
+          target: env.VITE_API_PROXY_TARGET || 'https://accounts-api.empowered.vote',
+          changeOrigin: true,
+          secure: true,
+          rewrite: (path) => path.replace(/^\/accounts-api/, '/api'),
+          configure: (proxy) => {
+            // A browser POST carries an Origin the live API does not know; drop it
+            // so the API treats the call as same-origin (as ev-ui's liveApiProxy does).
+            proxy.on('proxyReq', (proxyReq) => proxyReq.removeHeader('origin'))
+            proxy.on('proxyRes', (proxyRes) => {
+              const cookies = proxyRes.headers['set-cookie']
+              if (cookies) proxyRes.headers['set-cookie'] = rewriteSetCookieForLocalhost(cookies)
+            })
+          },
         },
       },
     },
