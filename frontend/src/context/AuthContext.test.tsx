@@ -3,6 +3,7 @@ import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from './AuthContext'
 import { useAuth } from './auth'
+import { resetSessionForTests, session } from '../lib/session'
 
 afterEach(() => {
   cleanup()
@@ -11,6 +12,8 @@ afterEach(() => {
 
 beforeEach(() => {
   localStorage.clear()
+  // The token lives in memory (src/lib/session.ts, audit F6-04).
+  resetSessionForTests()
 })
 
 // Synthetic throughout: an obviously fake token and an obviously fake account.
@@ -27,7 +30,7 @@ function Probe() {
   return (
     <>
       <span data-testid="state">{auth.state}</span>
-      <button type="button" onClick={signOut}>
+      <button type="button" onClick={() => void signOut()}>
         Sign out
       </button>
     </>
@@ -36,10 +39,14 @@ function Probe() {
 
 describe('signOut (I3)', () => {
   it('drops what the leaving reader’s requests brought back', async () => {
-    localStorage.setItem('ev_token', 'test-token-a')
+    // The cookie gives the token; /account/me names the account; logout answers 200.
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => ({ status: 200, json: async () => ACCOUNT })),
+      vi.fn(async (url: string) => ({
+        status: 200,
+        ok: true,
+        json: async () => (String(url).endsWith('/auth/session') ? { access_token: 'test-token-a' } : ACCOUNT),
+      })),
     )
     const client = new QueryClient()
     // A claim body, which is the one kind of cached thing that carries the
@@ -55,10 +62,12 @@ describe('signOut (I3)', () => {
     )
     await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('connected'))
 
+    expect(session.get()).toBe('test-token-a')
+
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 
-    expect(localStorage.getItem('ev_token')).toBeNull()
+    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('inform'))
+    expect(session.get()).toBeNull()
     expect(client.getQueryCache().getAll()).toHaveLength(0)
-    expect(screen.getByTestId('state')).toHaveTextContent('inform')
   })
 })
