@@ -63,7 +63,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const update = (next: AccessState) => {
       if (alive) setAuth(next);
     };
-    // One shared start-up check (hash hand-off, else the cookie), then the account.
+    // One shared start-up check (the cookie only; a token in the address is refused), then the account.
     void initSession().then(detectUserState).then(update);
 
     // Sign-in usually completes in a NEW tab (AuthGate and a 401 in apiFetch
