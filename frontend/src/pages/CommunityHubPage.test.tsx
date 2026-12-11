@@ -353,6 +353,26 @@ describe('CommunityHubPage seasons', () => {
     expect(screen.queryByText('No positions were recorded for this season.')).not.toBeInTheDocument()
   })
 
+  it('shows the failure and its retry on the tab the page opens on, not only under Positions', () => {
+    // The error block used to sit inside the Positions panel, which starts
+    // hidden: a failed seasons call left the default tab silent, with no way
+    // to retry unless the reader guessed to open Positions first.
+    chairs = []
+    const refetch = vi.fn()
+    mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
+    vi.mocked(useSeasonList).mockReturnValue({
+      data: undefined, isPending: false, isError: true, isSuccess: false, refetch,
+    } as unknown as ReturnType<typeof useSeasonList>)
+    renderPage('/communities/test-slug?season=2')
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Failed to load positions')
+    // Visible on Arguments, the default tab: no hidden ancestor between the
+    // alert and the page.
+    expect(alert.closest('[hidden]')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+    expect(refetch).toHaveBeenCalled()
+  })
+
   it('shows the skeleton, not the empty-season copy, while switching away from an empty season', () => {
     chairs = []
     stale = true

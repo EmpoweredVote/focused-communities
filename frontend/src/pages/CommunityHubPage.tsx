@@ -87,13 +87,18 @@ export default function CommunityHubPage() {
   }
   // A slice or box picked on the map opens that claim in the argument. One
   // write for both parameters: two back-to-back setSearchParams calls can drop one.
+  // `replace: true` for the same reason useFocusedClaim.focusClaim uses it —
+  // Back should leave the community, not undo one of twenty zoom steps.
   function openFromMap(id: string) {
-    setSearchParams((prev) => {
-      const p = new URLSearchParams(prev)
-      p.set('claim', id)
-      p.delete('tab')
-      return p
-    })
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev)
+        p.set('claim', id)
+        p.delete('tab')
+        return p
+      },
+      { replace: true },
+    )
     // After the tab switch renders, bring the argument into view if it is
     // off screen (the map is above it, so it usually starts below the fold).
     window.setTimeout(() => {
@@ -267,6 +272,26 @@ export default function CommunityHubPage() {
         )}
 
         <div className="lg:col-start-1 lg:row-start-2">
+        {/* Above the tabs, not inside the Positions panel. The seasons call
+            feeds the question, the notes and the positions alike, so when it
+            fails the reader must be told wherever they are standing — inside a
+            panel that starts hidden, the failure and its retry were invisible
+            on the tab the page opens on. */}
+        {seasonsError && (
+          <div role="alert" className="mb-6 text-center py-6">
+            <p className="text-text-secondary mb-3">Failed to load positions</p>
+            <button
+              onClick={() => {
+                if (seasonList.isError) seasonList.refetch()
+                else seasonView.refetch()
+              }}
+              className="px-4 py-2 text-sm bg-ev-coral text-white rounded-lg hover:bg-ev-coral-hover transition-colors"
+            >
+              Try Again
+            </button>
+          </div>
+        )}
+
         {/* Positions, the argument, the discussion and the map as tabs:
             stacked they made the page very long. Every panel stays mounted
             and the inactive ones are hidden, so a half-written argument or
@@ -342,21 +367,6 @@ export default function CommunityHubPage() {
 
           {emptySeason && (
             <p className="text-text-muted text-sm">No positions were recorded for this season.</p>
-          )}
-
-          {seasonsError && (
-            <div className="text-center py-6">
-              <p className="text-text-secondary mb-3">Failed to load positions</p>
-              <button
-                onClick={() => {
-                  if (seasonList.isError) seasonList.refetch()
-                  else seasonView.refetch()
-                }}
-                className="px-4 py-2 text-sm bg-ev-coral text-white rounded-lg hover:bg-ev-coral-hover transition-colors"
-              >
-                Try Again
-              </button>
-            </div>
           )}
 
           {/* Notes above the scale start where the cards do: past the 1.75rem dot
