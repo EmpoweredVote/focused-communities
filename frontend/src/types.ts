@@ -174,6 +174,13 @@ export interface ShapeNode {
   isHidden: boolean
   // Same contract as Claim.mergedInto: the target may be outside this payload.
   mergedInto: string | null
+  /**
+   * The first words of the claim, for the outline map. NOT YET SERVED by
+   * GET /api/communities/:id/claims/shape — only the demo tree
+   * (src/mocks/demoClaims.ts) sends it. Absent means "not sent", never "empty";
+   * '' on a hidden claim, as Claim.body is.
+   */
+  excerpt?: string
 }
 
 export interface ShapeMeta {

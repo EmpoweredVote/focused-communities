@@ -1,5 +1,6 @@
 import { demoThreadResponse } from '../mocks/demoThreads';
-import { demoClaimResponse, isDemoClaimPath } from '../mocks/demoClaims';
+import { demoClaimResponse, demoClaimWrite, isDemoClaimPath } from '../mocks/demoClaims';
+import { DEMO_CONNECTED_USER } from '../mocks/demoPosition';
 import { initSession, loginUrl, session } from './session';
 
 // The API now lives in the accounts engine under /fc (see FROZEN.md). Production builds set
@@ -132,6 +133,18 @@ export async function apiFetch<T>(
     // routes are live and must keep working while the demo tree is on.
     const method = (options?.method ?? 'GET').toUpperCase();
     if (method !== 'GET') {
+      // With the demo Connected account on, the demo tree takes writes in
+      // memory so the reply flow can be shown; otherwise writes are off.
+      if (DEMO_CONNECTED_USER) {
+        let body: unknown;
+        try {
+          body = typeof options?.body === 'string' ? JSON.parse(options.body) : undefined;
+        } catch {
+          // Not JSON: the demo answers it as a request with no body.
+        }
+        const written = demoClaimWrite(path, method, body);
+        if (written) return written as ApiResult<T>;
+      }
       return { ok: false, error: 'Demo claims: writes are off', status: 0 };
     }
     const demo = demoClaimResponse(path);

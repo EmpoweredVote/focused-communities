@@ -20,7 +20,7 @@ describe('StanceCard', () => {
     const { container } = render(<StanceCard stance={base} isHighlighted={false} />)
     fireEvent.click(screen.getByText('Test chair text'))
     expect(screen.getByText('Test chair text')).toBeInTheDocument()
-    expect(container.textContent).not.toMatch(/null|▼|▲|Example Perspectives/)
+    expect(container.textContent).not.toMatch(/null|▼|▲|Who might hold this/)
     expect(container.firstElementChild!.className).not.toMatch(/cursor-pointer|hover:/)
     expect(container.querySelectorAll('p')).toHaveLength(1)
   })
@@ -70,7 +70,7 @@ describe('StanceCard', () => {
     )
     fireEvent.click(screen.getByText('Test chair text'))
     const text = container.textContent!
-    const order = ['Desc text', 'Supporting Points', 'Point text', 'Example Perspectives', 'Example text'].map((t) =>
+    const order = ['Desc text', 'Supporting Points', 'Point text', 'Who might hold this', 'Example text'].map((t) =>
       text.indexOf(t),
     )
     expect(order.every((i) => i >= 0)).toBe(true)
@@ -85,7 +85,7 @@ describe('StanceCard', () => {
       />,
     )
     fireEvent.click(screen.getByText('Test chair text'))
-    expect(container.textContent).not.toMatch(/Supporting Points|Example Perspectives|▼|▲/)
+    expect(container.textContent).not.toMatch(/Supporting Points|Who might hold this|▼|▲/)
     expect(container.querySelector('ul')).toBeNull()
   })
 
@@ -138,4 +138,39 @@ describe('StanceCard', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
+
+  it('shows a position stored in lowercase as a sentence', () => {
+    render(<StanceCard stance={{ ...base, text: 'allow it nationwide' }} isHighlighted={false} />)
+    expect(screen.getByText('Allow it nationwide')).toBeInTheDocument()
+  })
+
+  it("marks the reader's own position", () => {
+    const { rerender } = render(<StanceCard stance={base} isHighlighted={false} />)
+    expect(screen.queryByText('Your position')).not.toBeInTheDocument()
+    rerender(<StanceCard stance={base} isHighlighted />)
+    expect(screen.getByText('Your position')).toBeInTheDocument()
+  })
+
+  it('offers to make an opened position yours without closing it', () => {
+    const chosen = vi.fn()
+    render(<StanceCard stance={{ ...base, description: 'Desc' }} isHighlighted={false} onChoose={chosen} />)
+    fireEvent.click(screen.getByText('Test chair text'))
+    fireEvent.click(screen.getByRole('button', { name: 'Select position' }))
+    expect(chosen).toHaveBeenCalledOnce()
+    expect(screen.getByText('Desc')).toBeInTheDocument()
+  })
+
+  it('does not offer to choose the position that is already yours', () => {
+    render(<StanceCard stance={{ ...base, description: 'Desc' }} isHighlighted onChoose={() => {}} />)
+    fireEvent.click(screen.getByText('Test chair text'))
+    expect(screen.queryByRole('button', { name: 'Select position' })).not.toBeInTheDocument()
+  })
+
+  it('labels the sections of an opened position in the brand colour, not its title', () => {
+    render(<StanceCard stance={{ ...base, description: 'Desc', examplePerspectives: ['Ex'] }} isHighlighted={false} />)
+    const title = screen.getByText('Test chair text')
+    fireEvent.click(title)
+    expect(screen.getByText('Who might hold this').className).toMatch(/text-text-primary/)
+    expect(title.className).not.toMatch(/text-text-primary/)
+  })
 })

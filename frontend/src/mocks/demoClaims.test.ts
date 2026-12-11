@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { demoClaimResponse, isDemoClaimPath } from './demoClaims'
+import { demoClaimResponse, demoClaimWrite, isDemoClaimPath } from './demoClaims'
 // The real path builder, not a second copy of it: the fixture and the hook
 // agreeing on a query parameter is exactly the kind of cross-file contract
 // C1 broke, and no test compared the two files then either.
@@ -131,5 +131,52 @@ describe('the demo tree pages a column the way the route does', () => {
     const ids = [...root.supports, ...rest.supports].map((c) => c.id)
     expect(new Set(ids).size).toBe(ids.length)
     expect(ids).toHaveLength(root.claim.childSupports)
+  })
+})
+
+// The demo writes mutate the module's in-memory tree, so they run last.
+const W_ROOT = 'dddddddd-dddd-4ddd-8ddd-000000000000'
+const W_CHILD = 'dddddddd-dddd-4ddd-8ddd-000000000011'
+
+type NodeBody = {
+  data: { claim: { childOpposes: number }; opposes: { id: string; body: string }[] }
+}
+
+describe('demo claim writes', () => {
+  it('adds an argument under its parent, on the side picked, and the tree shows it', () => {
+    const before = (demoClaimResponse(`/api/claims/${W_ROOT}`) as NodeBody).data.claim.childOpposes
+    const res = demoClaimWrite(`/api/claims/${W_ROOT}/children`, 'POST', {
+      side: 'opposes',
+      body: '  A demo reply.  ',
+    })
+    expect(res?.ok).toBe(true)
+    const node = demoClaimResponse(`/api/claims/${W_ROOT}`) as NodeBody
+    expect(node.data.claim.childOpposes).toBe(before + 1)
+    expect(node.data.opposes.map((c) => c.body)).toContain('A demo reply.')
+  })
+
+  it('refuses an argument with no side or no text', () => {
+    expect(demoClaimWrite(`/api/claims/${W_ROOT}/children`, 'POST', { body: 'x' })).toMatchObject({ ok: false, status: 400 })
+    expect(demoClaimWrite(`/api/claims/${W_ROOT}/children`, 'POST', { side: 'supports', body: ' ' })).toMatchObject({ ok: false, status: 400 })
+  })
+
+  it('answers 404 for a parent that is not in the demo tree', () => {
+    expect(
+      demoClaimWrite('/api/claims/dddddddd-dddd-4ddd-8ddd-999999999999/children', 'POST', { side: 'supports', body: 'x' }),
+    ).toMatchObject({ ok: false, status: 404 })
+  })
+
+  it('counts a rating once and leaves impact to the server', () => {
+    const first = demoClaimWrite(`/api/claims/${W_CHILD}/rating`, 'PUT', { rating: 8 }) as {
+      ok: true
+      data: { data: { impact: number; ratingCount: number } }
+    }
+    const again = demoClaimWrite(`/api/claims/${W_CHILD}/rating`, 'PUT', { rating: 3 }) as typeof first
+    expect(again.data.data.ratingCount).toBe(first.data.data.ratingCount)
+    expect(again.data.data.impact).toBe(first.data.data.impact)
+  })
+
+  it('leaves paths it does not write alone', () => {
+    expect(demoClaimWrite(`/api/claims/${W_ROOT}`, 'PATCH', { body: 'x' })).toBeUndefined()
   })
 })

@@ -23,6 +23,11 @@ vi.mock('../hooks/useThreads', () => ({
   }),
 }))
 vi.mock('../components/Header', () => ({ Header: () => null }))
+// The Positions band asks who is reading; these tests read as a signed-out visitor.
+const signIn = vi.hoisted(() => vi.fn())
+vi.mock('../context/auth', () => ({
+  useAuth: () => ({ auth: { state: 'inform' }, signIn, signOut: () => {} }),
+}))
 // Band 3 is exercised against this page, with its real hooks and its real
 // children, in src/components/claims/ArgumentTree.test.tsx. Here it is a stub:
 // this file's harness has neither a QueryClientProvider nor an AuthProvider,
@@ -30,6 +35,9 @@ vi.mock('../components/Header', () => ({ Header: () => null }))
 // the claims API for nothing.
 vi.mock('../components/claims/ArgumentTree', () => ({
   ArgumentTree: () => <div>argument-tree</div>,
+}))
+vi.mock('../components/claims/ArgumentMap', () => ({
+  ArgumentMap: () => <div>argument-map</div>,
 }))
 
 const lifecycle = vi.hoisted(() => ({ mounts: 0, unmounts: 0 }))
@@ -211,7 +219,7 @@ describe('CommunityHubPage seasons', () => {
   it('does not unmount the forum band when the season changes', () => {
     mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
     renderPage()
-    const discussion = screen.getByText('Discussion')
+    const discussion = screen.getByRole('heading', { name: 'Discussion', hidden: true })
     const form = screen.getByText('forum-form')
     expect(lifecycle.mounts).toBe(1)
 
@@ -219,7 +227,7 @@ describe('CommunityHubPage seasons', () => {
 
     expect(screen.getByText('Question for Season One')).toBeInTheDocument()
     expect(screen.getByTestId('loc')).toHaveTextContent('?season=1')
-    expect(screen.getByText('Discussion')).toBe(discussion)
+    expect(screen.getByRole('heading', { name: 'Discussion', hidden: true })).toBe(discussion)
     expect(screen.getByText('forum-form')).toBe(form)
     expect(lifecycle.mounts).toBe(1)
     expect(lifecycle.unmounts).toBe(0)
@@ -263,7 +271,7 @@ describe('CommunityHubPage seasons', () => {
     vi.spyOn(Math, 'random').mockReturnValue(rand)
     chairs = ['Chair A', 'Chair B'].map((text) => ({ ...plainChair, text }))
     mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
-    renderPage()
+    renderPage('/communities/test-slug?tab=positions')
     const btn = screen.getByRole('button', { name: /Invert/ })
     expect(btn).toHaveAttribute('aria-pressed', 'false')
     expect(btn.className).not.toMatch(/bg-ev-teal/)
@@ -301,7 +309,7 @@ describe('CommunityHubPage seasons', () => {
     mockSeasons({ seasons: [], defaultSeason: null })
     renderPage('/communities/test-slug?season=3')
     expect(screen.getByText(/no published question yet/)).toBeInTheDocument()
-    expect(screen.getByText('Discussion')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Discussion', hidden: true })).toBeInTheDocument()
     expect(screen.getByText('forum-form')).toBeInTheDocument()
   })
 
@@ -328,9 +336,9 @@ describe('CommunityHubPage seasons', () => {
     chairs = []
     mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
     renderPage()
-    expect(screen.getByText('No perspectives were recorded for this season.')).toBeInTheDocument()
-    expect(screen.queryByText(/No perspectives have been published for this topic yet/)).not.toBeInTheDocument()
-    expect(screen.queryByText('Failed to load perspectives')).not.toBeInTheDocument()
+    expect(screen.getByText('No positions were recorded for this season.')).toBeInTheDocument()
+    expect(screen.queryByText(/No positions have been published for this topic yet/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Failed to load positions')).not.toBeInTheDocument()
   })
 
   it('does not show the error block above chairs when only the season list failed', () => {
@@ -341,8 +349,8 @@ describe('CommunityHubPage seasons', () => {
     } as unknown as ReturnType<typeof useSeasonList>)
     renderPage('/communities/test-slug?season=2')
     expect(screen.getByText('Chair A')).toBeInTheDocument()
-    expect(screen.queryByText('Failed to load perspectives')).not.toBeInTheDocument()
-    expect(screen.queryByText('No perspectives were recorded for this season.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Failed to load positions')).not.toBeInTheDocument()
+    expect(screen.queryByText('No positions were recorded for this season.')).not.toBeInTheDocument()
   })
 
   it('shows the skeleton, not the empty-season copy, while switching away from an empty season', () => {
@@ -350,7 +358,7 @@ describe('CommunityHubPage seasons', () => {
     stale = true
     mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
     const { container } = renderPage('/communities/test-slug?season=1')
-    expect(screen.queryByText('No perspectives were recorded for this season.')).not.toBeInTheDocument()
+    expect(screen.queryByText('No positions were recorded for this season.')).not.toBeInTheDocument()
     expect(container.querySelectorAll('.react-loading-skeleton').length).toBeGreaterThan(0)
   })
 
@@ -363,8 +371,70 @@ describe('CommunityHubPage seasons', () => {
       data: undefined, isPending: true, isError: false, isPlaceholderData: false, refetch: vi.fn(),
     } as unknown as ReturnType<typeof useSeasonView>)
     const { container } = renderPage('/communities/test-slug?season=2')
-    expect(screen.queryByText('Failed to load perspectives')).not.toBeInTheDocument()
+    expect(screen.queryByText('Failed to load positions')).not.toBeInTheDocument()
     expect(container.querySelectorAll('.react-loading-skeleton').length).toBeGreaterThan(0)
   })
 
 })
+
+describe('CommunityHubPage positions, signed out', () => {
+  it('links "Sign in" in the invitation to see your position', () => {
+    mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
+    renderPage('/communities/test-slug?tab=positions')
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(signIn).toHaveBeenCalled()
+  })
+})
+
+describe('CommunityHubPage tabs', () => {
+  it('shows three tabs in order and opens on Arguments', () => {
+    mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
+    renderPage('/communities/test-slug')
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      'Arguments',
+      'Positions',
+      'Discussion',
+    ])
+    expect(screen.getByRole('tab', { name: 'Arguments' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText('argument-tree')).toBeVisible()
+    fireEvent.click(screen.getByRole('tab', { name: 'Positions' }))
+    expect(screen.getByTestId('loc')).toHaveTextContent('tab=positions')
+    expect(screen.getByRole('tabpanel', { name: 'Positions' })).toBeVisible()
+  })
+
+  it('makes the season question the page heading, labelled with the topic', () => {
+    mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
+    renderPage('/communities/test-slug')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Question for Season Two')
+  })
+
+  it('keeps the argument map on the page on every tab, not in a tab of its own', () => {
+    mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
+    renderPage('/communities/test-slug')
+    expect(screen.getAllByText('argument-map').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('tab', { name: 'Discussion' }))
+    expect(screen.getAllByText('argument-map').length).toBeGreaterThan(0)
+  })
+
+  it('switches from Arguments to Discussion, and keeps the choice in the link', () => {
+    mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
+    renderPage('/communities/test-slug?tab=arguments')
+    const args = screen.getByRole('tab', { name: 'Arguments' })
+    const talk = screen.getByRole('tab', { name: 'Discussion' })
+    expect(args).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tabpanel', { name: 'Arguments' })).toBeVisible()
+    fireEvent.click(talk)
+    expect(talk).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByTestId('loc')).toHaveTextContent('tab=discussion')
+    expect(screen.getByRole('tabpanel', { name: 'Discussion' })).toBeVisible()
+  })
+
+  it('opens on Discussion from a ?tab=discussion link, and keeps both panels mounted', () => {
+    mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
+    renderPage('/communities/test-slug?tab=discussion')
+    expect(screen.getByRole('tab', { name: 'Discussion' })).toHaveAttribute('aria-selected', 'true')
+    // Hidden, not unmounted: a draft in the other tab survives the switch.
+    expect(screen.getByText('argument-tree')).not.toBeVisible()
+  })
+})
+

@@ -61,9 +61,11 @@ describe('ClaimCard', () => {
     // 2.66:1 the moment someone turns dark mode on.
     for (const side of ['supports', 'opposes'] as const) {
       const { container } = render(<ClaimCard claim={claim({ side })} onOpen={vi.fn()} />)
-      for (const el of container.querySelectorAll<HTMLElement>('*')) {
-        expect(el.className).not.toMatch(/text-claim-/)
-        expect(el.className).not.toMatch(/ev-teal|ev-coral/)
+      for (const el of container.querySelectorAll('*')) {
+        // getAttribute, not className: an SVG's className is an object.
+        const cls = el.getAttribute('class') ?? ''
+        expect(cls).not.toMatch(/text-claim-/)
+        expect(cls).not.toMatch(/ev-teal|ev-coral/)
       }
       cleanup()
     }
@@ -188,13 +190,23 @@ describe('claim side tokens (R74, R75)', () => {
   const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
 
   it('defines semantic side tokens rather than using brand colours directly', () => {
-    expect(css).toMatch(/--color-claim-supports:\s*var\(--color-ev-teal\)/)
+    expect(css).toMatch(/--color-claim-supports:\s*var\(--color-ev-yellow-deep\)/)
     expect(css).toMatch(/--color-claim-opposes:\s*var\(--color-ev-coral\)/)
   })
 
-  it('remaps supports in dark mode, where ev-teal is 2.66:1 on the card', () => {
+  it('uses the brand yellow for supports in dark mode, and a deeper gold in light', () => {
+    // #FED12E is 1.46:1 on the white card, so light mode cannot use it.
+    expect(css).toMatch(/--color-ev-yellow-deep:\s*#A67C00/)
     const dark = css.slice(css.indexOf('html.dark'))
-    expect(dark).toMatch(/--color-claim-supports:\s*var\(--color-ev-teal-light\)/)
-    expect(dark).not.toMatch(/--color-claim-supports:\s*var\(--color-ev-teal\)\s*;/)
+    expect(dark).toMatch(/--color-claim-supports:\s*var\(--color-ev-yellow\)/)
+  })
+
+  it('has no + of its own: the whole card is one button that opens the argument', () => {
+    const onOpen = vi.fn()
+    render(<ClaimCard claim={claim({ side: 'supports' })} onOpen={onOpen} />)
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button'))
+    expect(onOpen).toHaveBeenCalledOnce()
   })
 })
+

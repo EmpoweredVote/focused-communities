@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { useAuth } from '../../context/auth'
+import { useClaimAuth } from '../../hooks/useClaimAuth'
 import { canRateClaims, claimGateReason } from '../../lib/access'
 import { useFocusedClaim } from '../../hooks/useFocusedClaim'
 import {
@@ -11,7 +11,9 @@ import {
   useTreeShape,
 } from '../../hooks/useClaims'
 import { ClaimCardSkeleton } from '../SkeletonCard'
-import { ClaimBreadcrumb, ClaimParamNotice } from './ClaimBreadcrumb'
+import { ClaimParamNotice } from './ClaimBreadcrumb'
+import { ClaimStack } from './ClaimStack'
+import { stackIndent } from '../../lib/claimStack'
 import { ClaimColumns, type ColumnFeed } from './ClaimColumns'
 import { ClaimComposer } from './ClaimComposer'
 import { ImpactControl } from './ImpactControl'
@@ -20,16 +22,10 @@ import type { ClaimSide } from '../../types'
 
 interface ArgumentTreeProps {
   communityId: string
+  /** Draw the map under the tree. Off when the page shows it in its own tab. */
+  showMap?: boolean
 }
 
-// Written out per side rather than interpolated: "a supporting" and "an
-// opposing" do not come from one template.
-const ADD_LABEL: Record<ClaimSide, string> = {
-  supports: 'Add a supporting argument',
-  opposes: 'Add an opposing argument',
-}
-
-const SIDES: ClaimSide[] = ['supports', 'opposes']
 
 /**
  * The argument for one community: breadcrumb, the claim in focus, both child
@@ -54,11 +50,11 @@ const SIDES: ClaimSide[] = ['supports', 'opposes']
  * Owned by `useFocusedClaim`, not re-read here. Two writers to one search
  * parameter is how `?season=` gets dropped from a shared link.
  */
-export function ArgumentTree({ communityId }: ArgumentTreeProps) {
+export function ArgumentTree({ communityId, showMap = true }: ArgumentTreeProps) {
   const headingId = useId()
   // signIn comes from the context rather than a locally built accounts URL:
   // one place knows where sign-in lives.
-  const { auth, signIn } = useAuth()
+  const { auth, signIn } = useClaimAuth()
   const { claimId, claimParamRejected, focusClaim, clearFocusedClaim } = useFocusedClaim()
 
   // Derived from the user object, never from the AccessState name:
@@ -95,7 +91,10 @@ export function ArgumentTree({ communityId }: ArgumentTreeProps) {
   const query = claimId ? nodeQuery : rootQuery
   const requestPath = claimId ? claimNodePath(claimId) : rootClaimPath(communityId)
 
+  // Also read when the map is drawn elsewhere: the main claim's stats line
+  // comes from it. Same cache entry as the map tab, so no second request.
   const shapeQuery = useTreeShape(communityId)
+  const [explainerOpen, setExplainerOpen] = useState(false)
 
   // One response carries page one of both columns and a separate
   // { cursor, hasMore } for each. The two advance independently, so each side
@@ -112,6 +111,43 @@ export function ArgumentTree({ communityId }: ArgumentTreeProps) {
   // Page one comes with the node; the pages after it come from the side's own
   // query. `total` is the server's count for the side, so the column can tell
   // "this side is empty" from "this side is the top of a longer list".
+  // One composer, opened from the + on a column heading and drawn under that
+  // heading. `openOn` says which claim and side.
+  function composer(on: NonNullable<typeof openOn>) {
+    return (
+      <ClaimComposer
+        // Re-keyed per side so switching sides remounts the form
+        // against its own draft rather than carrying one across.
+        key={`${on.parentId}:${on.side}`}
+        parentId={on.parentId}
+        side={on.side}
+        onClose={() => setOpenOn(null)}
+        // The parent was merged while they were writing. Put the
+        // claim that now carries the argument on screen and open a
+        // composer on it, same side: the draft has already moved
+        // with them, and the re-key below remounts the form against
+        // it rather than against the draft they just left.
+        movedByMerge={on.movedByMerge}
+        onMoveTo={(destinationId) => {
+          focusClaim(destinationId)
+          setOpenOn({ parentId: destinationId, side: on.side, movedByMerge: true })
+        }}
+      />
+    )
+  }
+
+  // The + on a column heading toggles the form for that side of the claim in
+  // focus. A second + on the same side closes it; the other side switches.
+  function toggleAdd(side: ClaimSide) {
+    if (!node) return
+    setOpenOn(
+      openOn && openOn.parentId === node.claim.id && openOn.side === side
+        ? null
+        : { parentId: node.claim.id, side },
+    )
+  }
+  const addingHere = openOn && node && openOn.parentId === node.claim.id ? openOn : null
+
   function feed(side: ClaimSide, pages: typeof supportsPages): ColumnFeed {
     return {
       claims: node ? [...node[side], ...pages.extra] : [],
@@ -126,7 +162,9 @@ export function ArgumentTree({ communityId }: ArgumentTreeProps) {
 
   return (
     <section data-band="arguments" aria-labelledby={headingId} className="mb-10">
-      <h2 id={headingId} className="mb-4 text-lg font-semibold text-text-body">
+      {/* The page shows this band under an "Arguments" tab, which names it on
+          screen; the heading keeps it in the document outline. */}
+      <h2 id={headingId} className="sr-only">
         Arguments
       </h2>
 
@@ -172,17 +210,22 @@ export function ArgumentTree({ communityId }: ArgumentTreeProps) {
           aria-busy={stale}
           className={`transition-opacity ${stale ? 'opacity-50' : ''}`}
         >
-          <ClaimBreadcrumb trail={node.breadcrumb} onJump={focusClaim} />
-
           {claimId && (
             <button
               type="button"
               onClick={clearFocusedClaim}
-              className="mt-1 rounded px-1 py-0.5 text-xs text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+              className="mb-3 inline-flex items-center gap-1 rounded text-sm font-medium text-link transition-colors hover:text-link-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
             >
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" className="h-4 w-4">
+                <path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.61l3.97 3.97a.75.75 0 1 1-1.06 1.06l-5.25-5.25a.75.75 0 0 1 0-1.06l5.25-5.25a.75.75 0 1 1 1.06 1.06L5.61 9.25h10.64A.75.75 0 0 1 17 10Z" clipRule="evenodd" />
+              </svg>
               Back to the top of this argument
             </button>
           )}
+
+          {/* The trail as stacked boxes, main claim on top; the claim in focus
+              is the last box, set in one step further. */}
+          <ClaimStack trail={node.breadcrumb} onJump={focusClaim} />
 
           {/* The claim in focus is an article, not a ClaimCard: a card is a
               <button> that moves you somewhere, and this is the claim you are
@@ -190,15 +233,84 @@ export function ArgumentTree({ communityId }: ArgumentTreeProps) {
               outside a button, which is the only valid place for it. */}
           <article
             data-focused-claim={node.claim.id}
-            className="mt-2 rounded-lg border border-border-light bg-surface-card p-4"
+            style={{ marginLeft: stackIndent(node.breadcrumb.length) }}
+            className={`relative rounded-lg border border-border-light bg-surface-card p-5 ${
+              node.breadcrumb.length > 0 ? 'mt-2 ring-1 ring-text-primary' : 'mt-3'
+            }`}
           >
-            {node.claim.isHidden || node.claim.body.trim() === '' ? (
-              <p className="italic leading-relaxed text-text-muted">This claim was removed.</p>
-            ) : (
-              <p className="leading-relaxed text-text-body">{node.claim.body}</p>
+            {node.breadcrumb.length > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -left-3 -top-2 h-8 w-3 rounded-bl-md border-b border-l border-border-medium"
+              />
             )}
-            <p className="mt-2 text-xs text-text-secondary">
+            {/* What the reader is looking at: the argument's main claim, or one
+                argument opened from a column. Side is relative to the claim it
+                answers, which is why the opened one says "argument", not which
+                claim above it is its parent (the trail cannot promise that). */}
+            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-text-primary">
+              {node.claim.side === null ? (
+                <>
+                  Main claim
+                  <button
+                    type="button"
+                    aria-expanded={explainerOpen}
+                    aria-controls={`${headingId}-explainer`}
+                    aria-label="How this works"
+                    onClick={() => setExplainerOpen((o) => !o)}
+                    className="grid h-5 w-5 place-items-center rounded-full text-text-secondary normal-case hover:bg-surface-hover hover:text-text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                  >
+                    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" className="h-4 w-4">
+                      <path fillRule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.25v3.25a.75.75 0 0 0 1.5 0v-4A.75.75 0 0 0 10 9H9Z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span aria-hidden="true">{node.claim.side === 'supports' ? '+' : '−'}</span>
+                  {node.claim.side === 'supports' ? 'Supporting argument' : 'Opposing argument'}
+                </>
+              )}
+            </p>
+            {node.claim.side === null && explainerOpen && (
+              <div
+                id={`${headingId}-explainer`}
+                data-testid="main-claim-explainer"
+                className="mb-3 rounded-lg border border-border-light bg-surface-primary p-3 text-sm text-text-secondary"
+              >
+                <p className="font-semibold text-text-body">How this works</p>
+                <ul className="mt-1.5 list-disc space-y-1 pl-5">
+                  <li>This is the claim being argued about.</li>
+                  <li>Supporting arguments are reasons it is true; opposing arguments are reasons it is not.</li>
+                  <li>Every argument can be argued about too. Open one to see the arguments for and against it.</li>
+                  <li>Rate how much an argument matters. Stronger arguments rise to the top of their column.</li>
+                  <li>The Argument map tab shows the whole argument, with each one under the argument it answers.</li>
+                </ul>
+              </div>
+            )}
+            {node.claim.isHidden || node.claim.body.trim() === '' ? (
+              <p className="text-lg italic leading-relaxed text-text-muted">This claim was removed.</p>
+            ) : (
+              <p className="text-lg font-semibold leading-snug text-text-body">{node.claim.body}</p>
+            )}
+            <p className="mt-3 text-sm text-text-secondary">
               {node.claim.childSupports} supporting {'·'} {node.claim.childOpposes} opposing
+              {/* The whole argument's size, only on the main claim and only when
+                  the map describes every level: a cut map cannot count. */}
+              {node.claim.side === null &&
+                shapeQuery.data &&
+                !shapeQuery.data.meta.truncated &&
+                shapeQuery.data.meta.completeThroughDepth !== null &&
+                shapeQuery.data.nodes.length > 1 && (
+                  <span data-testid="main-claim-stats">
+                    {' · '}
+                    {shapeQuery.data.nodes.length - 1} arguments in all {'·'}{' '}
+                    {(() => {
+                      const levels = Math.max(...shapeQuery.data.nodes.map((n) => n.depth))
+                      return `${levels} ${levels === 1 ? 'level' : 'levels'} deep`
+                    })()}
+                  </span>
+                )}
             </p>
             {/* The same mark the card and the map give this claim. Without it,
                 zooming in is where a merged claim turns back into an ordinary
@@ -209,28 +321,30 @@ export function ArgumentTree({ communityId }: ArgumentTreeProps) {
                 Merged into another claim
               </p>
             )}
+            {/* The rating belongs to the claim, so it sits inside the claim's box.
+                This is an article, not a button, so the scale may live here. */}
+            {!node.claim.isHidden && node.claim.body.trim() !== '' && (
+              <div className="mt-4 border-t border-border-light pt-3">
+                <ImpactControl
+                  // Re-keyed per claim so the control is rebuilt rather than
+                  // reused. It holds its own mutation, and the displayed
+                  // selection falls back to the in-flight one: without this, a
+                  // rating still in flight for claim A shows as checked under
+                  // claim B, which is a statement about this reader's rating of
+                  // B and is false. The same instance would also announce A's
+                  // refusal under B through role="status".
+                  key={node.claim.id}
+                  claimId={node.claim.id}
+                  side={node.claim.side}
+                  impact={node.claim.impact}
+                  ratingCount={node.claim.ratingCount}
+                  myRating={node.claim.myRating}
+                  canRate={canWrite && !noWritesReason(node.claim)}
+                />
+              </div>
+            )}
           </article>
 
-          {!node.claim.isHidden && node.claim.body.trim() !== '' && (
-            <div className="mt-2">
-              <ImpactControl
-                // Re-keyed per claim so the control is rebuilt rather than
-                // reused. It holds its own mutation, and the displayed
-                // selection falls back to the in-flight one: without this, a
-                // rating still in flight for claim A shows as checked under
-                // claim B, which is a statement about this reader's rating of
-                // B and is false. The same instance would also announce A's
-                // refusal under B through role="status".
-                key={node.claim.id}
-                claimId={node.claim.id}
-                side={node.claim.side}
-                impact={node.claim.impact}
-                ratingCount={node.claim.ratingCount}
-                myRating={node.claim.myRating}
-                canRate={canWrite && !noWritesReason(node.claim)}
-              />
-            </div>
-          )}
 
           {/* ImpactControl renders no affordance at all when canRate is false
               (R102) because it cannot tell a signed-out reader from a
@@ -271,50 +385,6 @@ export function ArgumentTree({ communityId }: ArgumentTreeProps) {
             </p>
           )}
 
-          {canWrite && !noWritesReason(node.claim) && (
-            <div className="mt-3">
-              <div className="flex flex-wrap gap-2">
-                {SIDES.map((side) => (
-                  <button
-                    key={side}
-                    type="button"
-                    data-add-side={side}
-                    onClick={() =>
-                      setOpenOn(
-                        openOn && openOn.parentId === node.claim.id && openOn.side === side
-                          ? null
-                          : { parentId: node.claim.id, side },
-                      )
-                    }
-                    className="rounded-lg border border-border-medium px-3 py-1.5 text-sm text-text-secondary transition-colors hover:bg-surface-hover"
-                  >
-                    {ADD_LABEL[side]}
-                  </button>
-                ))}
-              </div>
-              {openOn && openOn.parentId === node.claim.id && (
-                <ClaimComposer
-                  // Re-keyed per side so switching sides remounts the form
-                  // against its own draft rather than carrying one across.
-                  key={`${openOn.parentId}:${openOn.side}`}
-                  parentId={openOn.parentId}
-                  side={openOn.side}
-                  onClose={() => setOpenOn(null)}
-                  // The parent was merged while they were writing. Put the
-                  // claim that now carries the argument on screen and open a
-                  // composer on it, same side: the draft has already moved
-                  // with them, and the re-key below remounts the form against
-                  // it rather than against the draft they just left.
-                  movedByMerge={openOn.movedByMerge}
-                  onMoveTo={(destinationId) => {
-                    focusClaim(destinationId)
-                    setOpenOn({ parentId: destinationId, side: openOn.side, movedByMerge: true })
-                  }}
-                />
-              )}
-            </div>
-          )}
-
           {/* True only because the request succeeded — and only because both
               columns came back whole. A column with a cursor behind it, or
               with a non-zero count above it, is not an argument nobody has
@@ -335,9 +405,13 @@ export function ArgumentTree({ communityId }: ArgumentTreeProps) {
               supports={feed('supports', supportsPages)}
               opposes={feed('opposes', opposesPages)}
               onOpen={focusClaim}
+              onAdd={canWrite && !noWritesReason(node.claim) ? toggleAdd : undefined}
+              adding={addingHere?.side ?? null}
+              addForm={addingHere && composer(addingHere)}
             />
           </div>
 
+          {showMap && (
           <div className="mt-6">
             {shapeQuery.isError ? (
               <p data-testid="tree-minimap-error" className="text-sm text-text-secondary">
@@ -353,6 +427,7 @@ export function ArgumentTree({ communityId }: ArgumentTreeProps) {
               />
             ) : null}
           </div>
+          )}
         </div>
       )}
     </section>
