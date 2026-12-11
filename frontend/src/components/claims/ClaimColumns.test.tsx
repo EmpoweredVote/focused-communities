@@ -99,8 +99,9 @@ describe('ClaimColumns', () => {
   it('carries the side colour in the heading rule, never in the heading text (R74, R76)', () => {
     render(<ClaimColumns supports={feed()} opposes={feed()} onOpen={vi.fn()} />)
     const [supports, opposes] = screen.getAllByRole('heading')
-    expect(supports.className).toContain('border-claim-supports')
-    expect(opposes.className).toContain('border-claim-opposes')
+    // The rule runs under the heading's row, which also holds the + button.
+    expect(supports.parentElement!.className).toContain('border-claim-supports')
+    expect(opposes.parentElement!.className).toContain('border-claim-opposes')
     for (const h of [supports, opposes]) {
       // Opposes reads at 3.14:1 on white — a rule, not a text colour.
       expect(h.className).not.toMatch(/text-claim-/)

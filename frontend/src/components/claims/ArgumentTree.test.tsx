@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
 import { useEffect } from 'react'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router'
 import { ArgumentTree } from './ArgumentTree'
@@ -663,6 +663,36 @@ describe('ArgumentTree — who may rate and who may add', () => {
   })
 })
 
+describe('ArgumentTree — adding from the + on a column heading', () => {
+  it('puts a + on each heading, and no + on the cards, for a reader who may add', () => {
+    h.auth = { state: 'connected', user: connectedUser }
+    renderTree()
+    expect(screen.getByRole('button', { name: 'Add a supporting argument' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add an opposing argument' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Respond to this argument' })).not.toBeInTheDocument()
+  })
+
+  it('opens the form under that heading and adds the argument on that side', () => {
+    h.auth = { state: 'connected', user: connectedUser }
+    renderTree()
+    const plus = screen.getByRole('button', { name: 'Add an opposing argument' })
+    fireEvent.click(plus)
+    expect(plus).toHaveAttribute('aria-expanded', 'true')
+    const column = plus.closest('[data-column]')!
+    fireEvent.change(within(column as HTMLElement).getByRole('textbox'), {
+      target: { value: 'Demo opposing argument text.' },
+    })
+    fireEvent.click(within(column as HTMLElement).getByRole('button', { name: 'Add argument' }))
+    expect(h.create.mutate.mock.calls[0][0]).toMatchObject({ side: 'opposes', body: 'Demo opposing argument text.' })
+  })
+
+  it('offers no + to a signed-out reader, who gets the sign-in invitation instead', () => {
+    renderTree()
+    expect(screen.queryByRole('button', { name: 'Add a supporting argument' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('claim-gate-not-connected')).toBeInTheDocument()
+  })
+})
+
 describe('ClaimComposer, through the tree', () => {
   beforeEach(() => {
     h.auth = { state: 'connected', user: connectedUser }
@@ -1014,7 +1044,7 @@ describe('CommunityHubPage — band 3 in place', () => {
     expect(slot.getAttribute('aria-label')).toBeNull()
     expect(slot.getAttribute('aria-labelledby')).toBeNull()
     // Between band 2 and band 3, in that order.
-    const band2 = screen.getByText('Perspectives')
+    const band2 = container.querySelector('#panel-positions')!
     const band3 = container.querySelector('[data-band="arguments"]')!
     expect(band2.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(slot.compareDocumentPosition(band3) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

@@ -65,14 +65,19 @@
      "supports" and "opposes" are roles, not brand paint. Components reference
      only these two, so recolouring a side is a change here, not a hunt through
      every card. Contrast measured against the card surface of each mode:
-       light  supports #00657C on #FFFFFF = 6.66:1   opposes #FF5740 on #FFFFFF = 3.14:1
-       dark   supports #59B0C4 on #0F1A1E = 7.10:1   opposes #FF5740 on #0F1A1E = 5.64:1
-     The dark override below exists because #00657C on #0F1A1E is 2.66:1 —
-     under the 3:1 a non-text UI part needs, and barely visible beside a coral
-     that reads at 5.64:1. Opposes at 3.14:1 clears 3:1 for a border or a rule
-     and fails 4.5:1 for text, so neither token may ever set `color:` on
-     something a reader has to read. */
-  --color-claim-supports: var(--color-ev-teal);
+       light  supports #A67C00 on #FFFFFF = 3.82:1   opposes #FF5740 on #FFFFFF = 3.14:1
+       dark   supports #FED12E on #101828 = 12.15:1  opposes #FF5740 on #0F1A1E = 5.64:1
+     Supports has a dark override because the brand yellow only works on a
+     dark card; light mode uses a deeper gold (see below). Both sides clear the
+     3:1 a border, rule, fill or icon needs, and both fail 4.5:1 for text, so
+     neither token may ever set `color:` on something a reader has to read. */
+  /* Supports is the brand yellow. #FED12E itself is 1.46:1 on the white card,
+     far under 3:1, so light mode takes a deeper gold from the same family:
+       light #A67C00 3.82:1 on the card, 3.50:1 on the page background
+       dark  #FED12E (the brand yellow) 12.15:1 on the card
+     Like opposes, it is for borders, rules, fills and icons, never text. */
+  --color-ev-yellow-deep: #A67C00;
+  --color-claim-supports: var(--color-ev-yellow-deep);
   --color-claim-opposes: var(--color-ev-coral);
 
   /* The fill for a claim that takes no side — a root, which is the default
@@ -206,7 +211,7 @@ html.dark {
   color-scheme: dark;
   --color-ev-yellow-light: #4A3A05;
   --color-focus-ring: #59B0C4;
-  --color-claim-supports: var(--color-ev-teal-light);
+  --color-claim-supports: var(--color-ev-yellow);
   --color-claim-neutral: #99A1AF;
   --color-impact-track: #6A7282;
   --color-link: var(--color-ev-teal-light);

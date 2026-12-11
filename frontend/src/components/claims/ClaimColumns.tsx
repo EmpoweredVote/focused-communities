@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import type { Claim, ClaimSide } from '../../types'
 import { ClaimCard } from './ClaimCard'
 
@@ -29,6 +29,15 @@ interface ClaimColumnsProps {
   supports: ColumnFeed
   opposes: ColumnFeed
   onOpen: (id: string) => void
+  /**
+   * Open the form that adds an argument on this side of the claim in focus.
+   * Omit it and the headings offer no + (a reader who may not add, or a claim
+   * that takes no new arguments).
+   */
+  onAdd?: (side: ClaimSide) => void
+  /** The side whose form is open, and the form, drawn under that heading. */
+  adding?: ClaimSide | null
+  addForm?: ReactNode
 }
 
 interface ColumnProps extends ColumnFeed {
@@ -37,6 +46,32 @@ interface ColumnProps extends ColumnFeed {
   /** "supporting arguments" / "opposing arguments", written out per side. */
   what: string
   onOpen: (id: string) => void
+  onAdd?: (side: ClaimSide) => void
+  adding?: boolean
+  addForm?: ReactNode
+}
+
+const ADD_LABEL: Record<ClaimSide, string> = {
+  supports: 'Add a supporting argument',
+  opposes: 'Add an opposing argument',
+}
+// The + takes its side's colour on the icon (a graphic: 3:1 is the bar). In
+// dark mode the button is filled with the side's colour (brand yellow, red)
+// and the + is black, which beats white on both: 14.4:1 vs 1.5:1 on the
+// yellow, 6.7:1 vs 3.1:1 on the red.
+const PLUS_ICON: Record<ClaimSide, string> = {
+  supports: 'fill-claim-supports dark:fill-black',
+  opposes: 'fill-claim-opposes dark:fill-black',
+}
+const PLUS_OFF: Record<ClaimSide, string> = {
+  supports:
+    'border-border-medium bg-surface-card hover:bg-surface-hover dark:border-claim-supports dark:bg-claim-supports dark:hover:brightness-110',
+  opposes:
+    'border-border-medium bg-surface-card hover:bg-surface-hover dark:border-claim-opposes dark:bg-claim-opposes dark:hover:brightness-110',
+}
+const PLUS_ON: Record<ClaimSide, string> = {
+  supports: 'border-claim-supports bg-claim-supports',
+  opposes: 'border-claim-opposes bg-claim-opposes',
 }
 
 // The side colour lives in the rule under the heading, never in the heading's
@@ -59,6 +94,9 @@ function Column({
   requestPath,
   onShowMore,
   onOpen,
+  onAdd,
+  adding = false,
+  addForm,
 }: ColumnProps) {
   const headingId = useId()
   // Three different things, kept apart the way the band above keeps loading,
@@ -69,12 +107,37 @@ function Column({
     <section data-column={side} aria-labelledby={headingId}>
       {/* Rendered at every width: the heading is the thing that tells a reader
           which half of the argument they are in once the columns stack. */}
-      <h3
-        id={headingId}
-        className={`mb-2 border-b-2 pb-1 text-sm font-semibold uppercase tracking-wide text-text-body ${SIDE_RULE[side]}`}
-      >
-        {heading}
-      </h3>
+      <div className={`mb-2 flex items-center justify-between gap-2 border-b-2 pb-1 ${SIDE_RULE[side]}`}>
+        <h3 id={headingId} className="text-sm font-semibold uppercase tracking-wide text-text-body">
+          {heading}
+        </h3>
+        {onAdd && (
+          <button
+            type="button"
+            data-add-side={side}
+            aria-label={ADD_LABEL[side]}
+            title={ADD_LABEL[side]}
+            aria-expanded={adding}
+            onClick={() => onAdd(side)}
+            className={[
+              'grid h-7 w-7 place-items-center rounded-full border transition-colors',
+              'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring',
+              adding ? PLUS_ON[side] : PLUS_OFF[side],
+            ].join(' ')}
+          >
+            <svg
+              viewBox="0 0 20 20"
+              aria-hidden="true"
+              className={`h-4 w-4 transition-transform ${adding ? 'rotate-45 fill-surface-card dark:fill-black' : PLUS_ICON[side]}`}
+            >
+              <path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" />
+            </svg>
+          </button>
+        )}
+      </div>
+
+      {/* The form for a new argument on this side, under its heading. */}
+      {adding && addForm && <div className="mb-3">{addForm}</div>}
 
       {claims.length > 0 && (
         <ul className="space-y-2">
@@ -122,7 +185,14 @@ function Column({
   )
 }
 
-export function ClaimColumns({ supports, opposes, onOpen }: ClaimColumnsProps) {
+export function ClaimColumns({
+  supports,
+  opposes,
+  onOpen,
+  onAdd,
+  adding = null,
+  addForm,
+}: ClaimColumnsProps) {
   return (
     // Stacks below `sm` rather than collapsing: an empty side is still a side,
     // and its heading and empty line hold the split open.
@@ -133,6 +203,9 @@ export function ClaimColumns({ supports, opposes, onOpen }: ClaimColumnsProps) {
         heading="Supports"
         what="supporting arguments"
         onOpen={onOpen}
+        onAdd={onAdd}
+        adding={adding === 'supports'}
+        addForm={addForm}
       />
       <Column
         {...opposes}
@@ -140,6 +213,9 @@ export function ClaimColumns({ supports, opposes, onOpen }: ClaimColumnsProps) {
         heading="Opposes"
         what="opposing arguments"
         onOpen={onOpen}
+        onAdd={onAdd}
+        adding={adding === 'opposes'}
+        addForm={addForm}
       />
     </div>
   )

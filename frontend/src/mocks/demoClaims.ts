@@ -98,8 +98,8 @@ const claims: DemoClaim[] = [
     authorPseudonym: 'Demo Linnet',
     impact: 4.8,
     ratingCount: 6,
-    childSupports: 0,
-    childOpposes: 0,
+    childSupports: 1,
+    childOpposes: 1,
   },
   {
     ...base,
@@ -149,8 +149,8 @@ const claims: DemoClaim[] = [
     authorPseudonym: 'Demo Maple',
     impact: 6.5,
     ratingCount: 5,
-    childSupports: 0,
-    childOpposes: 0,
+    childSupports: 1,
+    childOpposes: 1,
   },
   {
     ...base,
@@ -178,8 +178,8 @@ const claims: DemoClaim[] = [
     authorPseudonym: 'Demo Otter',
     impact: 5.2,
     ratingCount: 2,
-    childSupports: 0,
-    childOpposes: 0,
+    childSupports: 1,
+    childOpposes: 1,
   },
   {
     ...base,
@@ -189,6 +189,188 @@ const claims: DemoClaim[] = [
     body: 'No one has yet said who would do the work the proposal creates.',
     authorPseudonym: 'Demo Alder',
     impact: 6.0,
+    ratingCount: 3,
+    childSupports: 0,
+    childOpposes: 1,
+  },
+  // Deeper levels, so the sunburst and flowchart show what a long-running
+  // argument looks like (up to five levels). Synthetic, like everything here.
+  {
+    ...base,
+    id: 'dddddddd-dddd-4ddd-8ddd-0000000011a1',
+    parentId: 'dddddddd-dddd-4ddd-8ddd-00000000011a',
+    side: 'opposes',
+    body: 'That list was drawn up before the most recent change in enrolment.',
+    authorPseudonym: 'Demo Sparrow',
+    impact: 5.4,
+    ratingCount: 4,
+    childSupports: 1,
+    childOpposes: 1,
+  },
+  {
+    ...base,
+    id: 'dddddddd-dddd-4ddd-8ddd-000000011a1a',
+    parentId: 'dddddddd-dddd-4ddd-8ddd-0000000011a1',
+    side: 'supports',
+    body: 'The list has not been revisited since enrolment changed.',
+    authorPseudonym: 'Demo Fern',
+    impact: 5.1,
+    ratingCount: 3,
+    childSupports: 0,
+    childOpposes: 1,
+  },
+  {
+    ...base,
+    id: 'dddddddd-dddd-4ddd-8ddd-00000011a1a1',
+    parentId: 'dddddddd-dddd-4ddd-8ddd-000000011a1a',
+    side: 'opposes',
+    body: 'A review of the list is already planned for next season.',
+    authorPseudonym: 'Demo Pebble',
+    impact: 4.6,
+    ratingCount: 2,
+    childSupports: 0,
+    childOpposes: 0,
+  },
+  {
+    ...base,
+    id: 'dddddddd-dddd-4ddd-8ddd-000000011a1b',
+    parentId: 'dddddddd-dddd-4ddd-8ddd-0000000011a1',
+    side: 'opposes',
+    body: 'Enrolment changed in size, not in what families said they needed.',
+    authorPseudonym: 'Demo Cedar',
+    impact: 6.3,
+    ratingCount: 5,
+    childSupports: 0,
+    childOpposes: 0,
+  },
+  {
+    ...base,
+    id: 'dddddddd-dddd-4ddd-8ddd-0000000011a2',
+    parentId: 'dddddddd-dddd-4ddd-8ddd-00000000011a',
+    side: 'supports',
+    body: 'Members ranked it first again when they were asked a second time.',
+    authorPseudonym: 'Demo Willow',
+    impact: 6.8,
+    ratingCount: 7,
+    childSupports: 0,
+    childOpposes: 0,
+  },
+  {
+    ...base,
+    id: 'dddddddd-dddd-4ddd-8ddd-0000000012a1',
+    parentId: 'dddddddd-dddd-4ddd-8ddd-00000000012a',
+    side: 'supports',
+    body: 'The nearby communities are larger and have more staff to absorb the change.',
+    authorPseudonym: 'Demo Finch',
+    impact: 5.7,
+    ratingCount: 4,
+    childSupports: 0,
+    childOpposes: 1,
+  },
+  {
+    ...base,
+    id: 'dddddddd-dddd-4ddd-8ddd-000000012a1a',
+    parentId: 'dddddddd-dddd-4ddd-8ddd-0000000012a1',
+    side: 'opposes',
+    body: 'Staff numbers per member are similar across all of them.',
+    authorPseudonym: 'Demo Birch',
+    impact: 6.1,
+    ratingCount: 3,
+    childSupports: 0,
+    childOpposes: 0,
+  },
+  {
+    ...base,
+    id: 'dddddddd-dddd-4ddd-8ddd-0000000012a2',
+    parentId: 'dddddddd-dddd-4ddd-8ddd-00000000012a',
+    side: 'opposes',
+    body: 'The differences named do not affect the harms that were predicted.',
+    authorPseudonym: 'Demo Moss',
+    impact: 5.5,
+    ratingCount: 2,
+    childSupports: 0,
+    childOpposes: 0,
+  },
+  {
+    ...base,
+    id: 'dddddddd-dddd-4ddd-8ddd-0000000021a1',
+    parentId: 'dddddddd-dddd-4ddd-8ddd-00000000021a',
+    side: 'opposes',
+    body: 'A working group has offered to draft the plan for the work.',
+    authorPseudonym: 'Demo Lark',
+    impact: 5.0,
+    ratingCount: 3,
+    childSupports: 1,
+    childOpposes: 1,
+  },
+  {
+    ...base,
+    id: 'dddddddd-dddd-4ddd-8ddd-000000021a1a',
+    parentId: 'dddddddd-dddd-4ddd-8ddd-0000000021a1',
+    side: 'supports',
+    body: 'The working group has drafted plans like this one before.',
+    authorPseudonym: 'Demo Hazel',
+    impact: 5.8,
+    ratingCount: 2,
+    childSupports: 0,
+    childOpposes: 0,
+  },
+  {
+    ...base,
+    id: 'dddddddd-dddd-4ddd-8ddd-000000021a1b',
+    parentId: 'dddddddd-dddd-4ddd-8ddd-0000000021a1',
+    side: 'opposes',
+    body: 'Offering to draft a plan is not a commitment to carry it out.',
+    authorPseudonym: 'Demo Robin',
+    impact: 6.4,
+    ratingCount: 4,
+    childSupports: 1,
+    childOpposes: 0,
+  },
+  {
+    ...base,
+    id: 'dddddddd-dddd-4ddd-8ddd-00000021a1b1',
+    parentId: 'dddddddd-dddd-4ddd-8ddd-000000021a1b',
+    side: 'supports',
+    body: 'Nobody has yet been asked to carry the plan out.',
+    authorPseudonym: 'Demo Thistle',
+    impact: 5.3,
+    ratingCount: 2,
+    childSupports: 0,
+    childOpposes: 0,
+  },
+  {
+    ...base,
+    id: 'dddddddd-dddd-4ddd-8ddd-00000000013a',
+    parentId: 'dddddddd-dddd-4ddd-8ddd-000000000013',
+    side: 'opposes',
+    body: 'Existing arrangements already cover part of the cost of waiting.',
+    authorPseudonym: 'Demo Poppy',
+    impact: 4.9,
+    ratingCount: 3,
+    childSupports: 1,
+    childOpposes: 0,
+  },
+  {
+    ...base,
+    id: 'dddddddd-dddd-4ddd-8ddd-0000000013a1',
+    parentId: 'dddddddd-dddd-4ddd-8ddd-00000000013a',
+    side: 'supports',
+    body: 'Those arrangements end before the next season begins.',
+    authorPseudonym: 'Demo Ivy',
+    impact: 5.6,
+    ratingCount: 2,
+    childSupports: 0,
+    childOpposes: 0,
+  },
+  {
+    ...base,
+    id: 'dddddddd-dddd-4ddd-8ddd-00000000013b',
+    parentId: 'dddddddd-dddd-4ddd-8ddd-000000000013',
+    side: 'supports',
+    body: 'Each season of delay pushes the decision past another group of members.',
+    authorPseudonym: 'Demo Rowan',
+    impact: 5.2,
     ratingCount: 3,
     childSupports: 0,
     childOpposes: 0,
@@ -302,7 +484,17 @@ const shape = (): ShapeNode[] =>
     impact: c.impact,
     isHidden: c.isHidden,
     mergedInto: c.mergedInto,
+    // Stands in for: an `excerpt` on each GET /api/communities/:id/claims/shape
+    // node — not yet served by the API. The outline map needs a line of text
+    // per argument; the live shape route sends ids and structure only.
+    excerpt: c.isHidden ? '' : excerptOf(c.body),
   }))
+
+const EXCERPT_MAX = 140
+function excerptOf(body: string): string {
+  const flat = body.replace(/\s+/g, ' ').trim()
+  return flat.length <= EXCERPT_MAX ? flat : `${flat.slice(0, EXCERPT_MAX - 1).trimEnd()}…`
+}
 
 const ROOT_PATH = /^\/api\/communities\/[^/]+\/claims\/root$/
 const SHAPE_PATH = /^\/api\/communities\/[^/]+\/claims\/shape$/
@@ -335,12 +527,84 @@ export function demoClaimResponse(path: string): unknown {
   if (SHAPE_PATH.test(p)) {
     // completeThroughDepth is the deepest level described completely; this demo
     // tree is whole, so nothing is cut.
-    return { data: shape(), meta: { truncated: false, completeThroughDepth: 2 } }
+    const nodes = shape()
+    return {
+      data: nodes,
+      meta: { truncated: false, completeThroughDepth: Math.max(...nodes.map((n) => n.depth)) },
+    }
   }
   if ((m = p.match(EDITS_PATH))) return { data: edits[m[1]] ?? [] }
   if ((m = p.match(NODE_PATH))) {
     const claim = byId(m[1])
     return claim ? nodeFor(claim, cursors) : null
+  }
+  return undefined
+}
+
+// --- Demo writes (only with VITE_DEMO_ACCOUNT=connected) --------------------
+//
+// With the demo Connected account on (src/mocks/demoPosition.ts), adding an
+// argument and rating one are answered here, in memory, so the reply flow can
+// be shown end to end. Nothing is sent to the API and a reload forgets it all.
+// Without the demo account, writes stay off, as above.
+
+const CHILDREN_PATH = /^\/api\/claims\/([^/]+)\/children$/
+const RATING_PATH = /^\/api\/claims\/([^/]+)\/rating$/
+let demoSeq = 0
+
+/**
+ * Answers a demo write, or returns undefined when the path is not one this
+ * module writes. Shaped like the live responses: POST children answers
+ * `{ data: Claim }`, PUT rating answers `{ data: { impact, ratingCount } }`.
+ */
+export function demoClaimWrite(
+  path: string,
+  method: string,
+  body: unknown,
+): { ok: true; data: unknown } | { ok: false; status: number; error: string } | undefined {
+  const p = path.split('?')[0]
+  let m: RegExpMatchArray | null
+  if (method === 'POST' && (m = p.match(CHILDREN_PATH))) {
+    const parent = byId(m[1])
+    if (!parent) return { ok: false, status: 404, error: 'Not found' }
+    const { side, body: text } = (body ?? {}) as { side?: unknown; body?: unknown }
+    if ((side !== 'supports' && side !== 'opposes') || typeof text !== 'string' || !text.trim()) {
+      return { ok: false, status: 400, error: 'An argument needs a side and some text.' }
+    }
+    demoSeq += 1
+    const now = new Date().toISOString()
+    const claim: DemoClaim = {
+      ...base,
+      // Still uuid-shaped and all-d, so ?claim= accepts it (see the 🔴 note above).
+      id: `dddddddd-dddd-4ddd-8ddd-${String(900000000000 + demoSeq)}`,
+      parentId: parent.id,
+      side,
+      body: text.trim(),
+      authorPseudonym: 'Demo reader (you)',
+      // Unrated reads exactly 5, the neutral midpoint (see Claim.impact).
+      impact: 5,
+      ratingCount: 0,
+      childSupports: 0,
+      childOpposes: 0,
+      createdAt: now,
+      updatedAt: now,
+    }
+    claims.push(claim)
+    if (side === 'supports') parent.childSupports += 1
+    else parent.childOpposes += 1
+    return { ok: true, data: { data: strip(claim) } }
+  }
+  if (method === 'PUT' && (m = p.match(RATING_PATH))) {
+    const claim = byId(m[1])
+    if (!claim) return { ok: false, status: 404, error: 'Not found' }
+    const { rating } = (body ?? {}) as { rating?: unknown }
+    if (typeof rating !== 'number') return { ok: false, status: 400, error: 'A rating is a number.' }
+    // Only the one in-memory demo reader ever gets here, so their own rating may
+    // stick for this visit. Impact is the server's to compute; the demo leaves
+    // it where it was rather than invent a formula.
+    if (claim.myRating === null) claim.ratingCount += 1
+    claim.myRating = rating
+    return { ok: true, data: { data: { impact: claim.impact, ratingCount: claim.ratingCount } } }
   }
   return undefined
 }
