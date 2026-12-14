@@ -13,7 +13,7 @@ import {
 import { ClaimCardSkeleton } from '../SkeletonCard'
 import { ClaimParamNotice } from './ClaimBreadcrumb'
 import { ClaimStack } from './ClaimStack'
-import { stackIndent } from '../../lib/claimStack'
+import { stackIndent, stackIndentFlat } from '../../lib/claimStack'
 import { ClaimColumns, type ColumnFeed } from './ClaimColumns'
 import { ClaimComposer } from './ClaimComposer'
 import { ImpactControl } from './ImpactControl'
@@ -270,6 +270,13 @@ export function ArgumentTree({ communityId, showMap = true }: ArgumentTreeProps)
                   <span aria-hidden="true">{node.claim.side === 'supports' ? '+' : '−'}</span>
                   {node.claim.side === 'supports' ? 'Supporting argument' : 'Opposing argument'}
                 </>
+              )}
+              {/* Same reason as the stack above: once the indent has stopped
+                  stepping, the step number is what places this claim. */}
+              {stackIndentFlat(node.breadcrumb.length) && (
+                <span className="font-normal normal-case text-text-muted">
+                  {'·'} step {node.breadcrumb.length}
+                </span>
               )}
             </p>
             {node.claim.side === null && explainerOpen && (

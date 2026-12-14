@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { BreadcrumbItem, ClaimSide } from '../../types'
-import { stackIndent } from '../../lib/claimStack'
+import { stackIndent, stackIndentFlat } from '../../lib/claimStack'
 
 interface ClaimStackProps {
   trail: BreadcrumbItem[]
@@ -97,6 +97,11 @@ export function ClaimStack({ trail, onJump }: ClaimStackProps) {
                       <span aria-hidden="true">{SIDE_SIGN[item.side!]}</span>
                       {SIDE_LABEL[item.side!]}
                     </>
+                  )}
+                  {/* Where the indent has run out of room to step, geometry no
+                      longer says what answers what, so the step number does. */}
+                  {stackIndentFlat(step) && (
+                    <span className="font-normal normal-case text-text-muted">{'·'} step {step}</span>
                   )}
                 </span>
                 {removed ? (
