@@ -41,15 +41,25 @@ export function StewardshipSection() {
           the case against, and every objection someone has already answered.
         </p>
 
+        {/* R79's escape hatch, spent here. The house button is bg-ev-coral with
+            white on it, which index.contrast.test.ts records at 3.14:1 across
+            its ten other call sites; this one is the most prominent call to
+            action on the directory, so it takes --color-ev-coral-hover instead
+            — 4.64:1 with white, in both themes, since the token has no dark
+            override. That leaves no darker coral for a hover fill, and the only
+            lighter one is the 3.14:1 it just left, so hover is told by the
+            shadow and by the arrow moving rather than by the colour. The arrow
+            is motion-safe; the shadow is not, so the hover still reads when
+            motion is turned off. */}
         <Link
           to="/stewardship"
-          className="inline-flex items-center gap-2 rounded-lg bg-ev-coral px-5 py-2.5 font-semibold text-white shadow-sm transition-colors hover:bg-ev-coral-hover focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+          className="group inline-flex items-center gap-2 rounded-lg bg-ev-coral-hover px-5 py-2.5 font-semibold text-white shadow-sm transition-shadow hover:shadow-md focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
         >
           Pay for Power
           <svg
             viewBox="0 0 20 20"
             fill="currentColor"
-            className="h-4 w-4"
+            className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-0.5"
             aria-hidden="true"
           >
             <path

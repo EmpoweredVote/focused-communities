@@ -41,6 +41,18 @@ describe('StewardshipSection', () => {
     expect(img.getAttribute('aria-hidden')).toBe('true')
   })
 
+  it('fills the button with the escape-hatch coral, not the 3.14:1 house one', () => {
+    // index.contrast.test.ts records white on --color-ev-coral at 3.14:1 and
+    // names --color-ev-coral-hover (4.64:1) as the way out. This is the most
+    // prominent call to action on the directory, so it spends it. jsdom paints
+    // nothing, so this guards the class rather than the ratio; the ratio itself
+    // is pinned beside the token.
+    renderSection()
+    const link = screen.getByRole('link', { name: /Pay for Power/i })
+    expect(link.className).toContain('bg-ev-coral-hover')
+    expect(link.className).not.toMatch(/bg-ev-coral(?![-\w])/)
+  })
+
   it('is a labelled landmark, so it can be skipped', () => {
     renderSection()
     const section = screen.getByRole('region', { name: 'EmpoweredStewardship' })
