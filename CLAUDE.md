@@ -12,6 +12,11 @@ component becomes rework for whoever merges the PR.
 - **Data the API does not serve yet** goes in one module under `frontend/src/mocks/`, shaped like the
   response, starting with `// Stands in for: GET /api/<route> — not yet served by the API`. List it
   in the PR under "Data this needs from the API".
+- **The site’s own words are not a mock.** Editorial copy the site publishes under its own name —
+  today just the Empowered Stewardship argument — lives in `frontend/src/content/`, not in
+  `src/mocks/`. The test is what happens when the API catches up: a mock is deleted then, and
+  content is not, because no route was ever going to serve it. Content still carries the rule that
+  matters: it is about Empowered Vote, written by us, and it names no real third party.
 - **Signing in locally needs no setup** (security audit F6-04, 2026-11-29). The access token lives in
   memory only (`frontend/src/lib/session.ts`); never read or write `ev_token` in storage. On load the
   app asks the accounts API's cookie for a token (`GET /accounts-api/auth/session` in dev — the dev
