@@ -211,3 +211,20 @@ export interface ShapeResponse {
   data: ShapeNode[]
   meta: ShapeMeta
 }
+
+// --- Empowered Stewardship -----------------------------------------------
+// The one argument the site publishes about itself. It is editorial content,
+// not an API shape: see src/content/stewardshipArgument.ts for why it is not
+// fetched and not a mock. `side` follows the claims API so the same reading of
+// supports/opposes holds everywhere, but nothing else about Claim applies —
+// there is no author, no rating and no moderation state, because no one but
+// the author can write here.
+
+export interface StewardshipClaim {
+  id: string
+  // null only on the proposition
+  parentId: string | null
+  // null only on the proposition
+  side: ClaimSide | null
+  body: string
+}

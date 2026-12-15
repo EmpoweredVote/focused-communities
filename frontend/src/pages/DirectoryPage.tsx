@@ -4,6 +4,7 @@ import { useCommunities } from '../hooks/useCommunities'
 import { useCompassCategories } from '../hooks/useCompassCategories'
 import { Header } from '../components/Header'
 import { CategoryIcon } from '../components/CategoryIcon'
+import { StewardshipSection } from '../components/StewardshipSection'
 import type { Community } from '../types'
 
 /**
@@ -150,6 +151,8 @@ export default function DirectoryPage() {
   return (
     <>
       <Header />
+
+      <StewardshipSection />
 
       {/* Page header and search, centred */}
       <div className="border-b border-border-light bg-surface-primary">
