@@ -11,6 +11,8 @@ interface ArgumentSunburstProps {
   activeId: string | null
   onActive: (node: ShapeNode | null) => void
   onOpen: (id: string) => void
+  /** How big to draw it: ArgumentMapView passes the size its context needs. */
+  className?: string
 }
 
 const R = 100
@@ -52,7 +54,7 @@ function slicePath(r0: number, r1: number, a0: number, a1: number): string {
  * is colour AND sign (+ / −) on every slice big enough to hold one, and the
  * description below names it, so colour is never the only cue.
  */
-export function ArgumentSunburst({ shape, focusedId, activeId, onActive, onOpen }: ArgumentSunburstProps) {
+export function ArgumentSunburst({ shape, focusedId, activeId, onActive, onOpen, className = 'mx-auto block h-[17rem] w-auto max-w-full' }: ArgumentSunburstProps) {
   const layout = useMemo(() => layoutSunburst(shape), [shape])
 
   if (!layout.root) {
@@ -85,7 +87,7 @@ export function ArgumentSunburst({ shape, focusedId, activeId, onActive, onOpen 
     <div data-testid="argument-sunburst">
       <svg
         viewBox={`${-R - 4} ${-R - 4} ${2 * R + 8} ${2 * R + 8}`}
-        className="mx-auto block h-[17rem] w-auto max-w-full"
+        className={className}
         role="group"
         aria-label="Sunburst map of this argument"
       >

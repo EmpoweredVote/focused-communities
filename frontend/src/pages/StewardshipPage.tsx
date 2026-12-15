@@ -1,184 +1,162 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { Header } from '../components/Header'
-import { ArgumentIcicle } from '../components/claims/ArgumentIcicle'
-import { stewardshipClaims, STEWARDSHIP_PROPOSITION_ID } from '../content/stewardshipArgument'
-import { indexClaims } from '../lib/icicle'
-import type { StewardshipClaim } from '../types'
+import { ArgumentMapView } from '../components/claims/ArgumentMapView'
+import {
+  stewardshipClaims,
+  STEWARDSHIP_PROPOSITION_ID,
+  STEWARDSHIP_QUESTION,
+} from '../content/stewardshipArgument'
+import { buildStewardshipShape, claimIndex, pathTo, repliesTo } from '../lib/stewardshipShape'
 
 /**
- * Empowered Stewardship: one argument, drawn.
+ * Pay for Power: the site's own argument, drawn by the site's own map.
  *
- * The page has a job beyond the argument itself — it is the only place on the
- * site where a visitor can see a full argument map, because production's
- * communities hold a bare proposition each and nothing under it. So it shows
- * the map twice: once at three claims, which is what anyone's map looks like
- * on the first day, and once at seventy-two, which is what it becomes.
+ * Production's communities each hold a bare proposition and nothing under it,
+ * so every argument map on the site renders and holds nothing. This page is
+ * the one place the map can be seen doing its job, which is why it uses
+ * `ArgumentMapView` — the same flowchart and sunburst a community page draws —
+ * rather than anything built for this page alone.
  *
- * The argument is the author's own, about Empowered Vote and no one else. It
- * is content, not data: see src/content/stewardshipArgument.ts.
+ * The drawings carry no words by design: a box is a shape, and the claim it
+ * stands for is read underneath. That is fine on a community page, where the
+ * map is a band above the argument itself. Here there is no argument band to
+ * fall back on, so the reader below the map is the page's other half: pick a
+ * box and it shows that claim in full, the chain of claims it answers, and
+ * what answers it.
  */
 export default function StewardshipPage() {
-  const index = useMemo(() => indexClaims(stewardshipClaims), [])
-  const [selected, setSelected] = useState<StewardshipClaim | null>(null)
+  const { nodes, dropped } = buildStewardshipShape(stewardshipClaims)
+  const byId = claimIndex(stewardshipClaims)
+  const [focusedId, setFocusedId] = useState(STEWARDSHIP_PROPOSITION_ID)
 
-  // The opening three: the proposition, the first case for it, the first
-  // against. Derived rather than written out, so this illustration cannot
-  // drift from the argument it is drawn from.
-  const openingThree = ((): StewardshipClaim[] => {
-    const root = index.byId.get(STEWARDSHIP_PROPOSITION_ID)
-    if (!root) return []
-    const out: StewardshipClaim[] = [root.claim]
-    let firstFor: StewardshipClaim | null = null
-    let firstAgainst: StewardshipClaim | null = null
-    for (const id of root.childIds) {
-      const node = index.byId.get(id)
-      if (!node) continue
-      if (!firstFor && node.claim.side === 'supports') firstFor = node.claim
-      if (!firstAgainst && node.claim.side === 'opposes') firstAgainst = node.claim
-    }
-    if (firstFor) out.push(firstFor)
-    if (firstAgainst) out.push(firstAgainst)
-    return out
-  })()
-
-  const total = index.byId.size
-  const deepest = index.maxDepth
+  const focused = byId.get(focusedId) ?? byId.get(STEWARDSHIP_PROPOSITION_ID) ?? null
+  const trail = focused ? pathTo(stewardshipClaims, focused.id) : []
+  const replies = focused ? repliesTo(stewardshipClaims, focused.id) : []
+  const levels = nodes.reduce((m, n) => Math.max(m, n.depth), 0)
 
   return (
     <>
       <Header />
-      <main className="bg-surface-secondary pb-16">
-        <div className="mx-auto max-w-5xl px-4 pt-8 md:px-8">
-          <Link
-            to="/communities"
-            className="inline-flex items-center gap-1.5 text-sm text-text-secondary hover:text-text-body focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+
+      <main className="mx-auto max-w-6xl px-4 py-8 md:px-8">
+        <Link
+          to="/communities"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-link hover:text-link-hover focus:outline-none focus-visible:underline"
+        >
+          <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4" aria-hidden="true">
+            <path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clipRule="evenodd" />
+          </svg>
+          Back to all topics
+        </Link>
+
+        <h1 className="mt-3 text-2xl font-extrabold text-text-body md:text-3xl">Pay for Power</h1>
+        <p className="mt-2 flex max-w-3xl gap-2.5">
+          <span className="mt-1 w-1 flex-shrink-0 self-stretch rounded-full bg-ev-yellow" aria-hidden="true" />
+          <span className="text-[15px] leading-snug text-text-body md:text-base">{STEWARDSHIP_QUESTION}</span>
+        </p>
+        <p className="mt-3 text-sm text-text-muted">
+          Empowered Stewardship · written by Chris Andrews · {stewardshipClaims.length} claims ·{' '}
+          {levels} {levels === 1 ? 'level' : 'levels'} of reply
+        </p>
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+          <section
+            data-band="argument-map"
+            aria-label="Argument map"
+            className="min-w-0 rounded-xl border border-border-light bg-surface-card p-4 shadow-sm"
           >
-            <span aria-hidden="true">←</span> All communities
-          </Link>
-
-          <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-text-body md:text-4xl">
-            Pay for Power
-          </h1>
-          <p className="mt-3 max-w-3xl text-base leading-relaxed text-text-secondary">
-            Every civic platform has to answer how it pays for itself, and the answer
-            shapes everything it does afterwards. This is that argument, in the open,
-            about us.
-          </p>
-
-          <div className="mt-6 rounded-xl border-l-[3px] border-l-ev-teal bg-surface-card p-5 shadow-sm dark:border-l-ev-teal-light">
-            <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-              The proposition
-            </p>
-            <p className="mt-2 text-lg leading-snug text-text-body">
-              {index.byId.get(STEWARDSHIP_PROPOSITION_ID)?.claim.body}
-            </p>
-            <p className="mt-3 text-sm text-text-secondary">
-              Written by Chris Andrews · {total} claims · {deepest} levels of reply
-            </p>
-          </div>
-        </div>
-
-        {/* What a map is worth before it is big. */}
-        <section className="mx-auto mt-12 max-w-5xl px-4 md:px-8">
-          <h2 className="text-xl font-bold text-text-body">A map earns its keep at three claims</h2>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-text-secondary">
-            You do not need a finished argument for this to be useful. On the first day a
-            community has a question and two answers, and the map already does the one thing
-            a comment thread never does: it says which side each answer is on, and keeps the
-            answer attached to the thing it answers.
-          </p>
-          <div className="mt-5">
-            <ArgumentIcicle
-              claims={openingThree}
-              height={150}
-              label="The same argument on its first day: three claims"
+            <ArgumentMapView
+              nodes={nodes}
+              focusedId={focusedId}
+              onOpen={setFocusedId}
+              size="page"
+              unplaced={dropped.length}
+              title="The whole argument"
             />
-          </div>
-        </section>
+          </section>
 
-        {/* The whole thing. */}
-        <section className="mx-auto mt-14 max-w-5xl px-4 md:px-8">
-          <h2 className="text-xl font-bold text-text-body">
-            And the same argument, {total} claims later
-          </h2>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-text-secondary">
-            Nothing scrolls and nothing is on another page. Width is depth, height is how
-            much of the argument hangs beneath a claim — so the branches that drew the real
-            disagreement are the tall ones, and you can see that before you have read a word.
-            Click any claim to open what answers it.
-          </p>
-
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-text-secondary">
-            <span className="flex items-center gap-2">
-              <span className="h-4 w-4 rounded-sm border-l-[3px] border-l-claim-supports bg-claim-supports/20 [border-left-style:solid]" aria-hidden="true" />
-              Supports the claim to its left
-            </span>
-            <span className="flex items-center gap-2">
-              <span className="h-4 w-4 rounded-sm border-l-[3px] border-l-claim-opposes bg-claim-opposes/20 [border-left-style:dashed]" aria-hidden="true" />
-              Opposes it
-            </span>
-          </div>
-
-          <div className="mt-4">
-            <ArgumentIcicle
-              claims={stewardshipClaims}
-              height={540}
-              onSelect={setSelected}
-              label={`The full argument: ${total} claims`}
-            />
-          </div>
-
-          {/* Under the map rather than beside it: a panel alongside costs the
-              deepest column about 40% of its width, and that column is where
-              the sentences are longest. */}
+          {/* Sticky so the claim you picked stays on screen while the
+              flowchart, which is taller than the window, scrolls past it. */}
           <aside
             aria-live="polite"
-            className="mt-4 min-h-[6.5rem] rounded-xl border border-border-light bg-surface-card p-5 shadow-sm"
+            aria-label="The claim you picked"
+            className="min-w-0 lg:sticky lg:top-24"
           >
-            {selected ? (
-              <>
-                <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-                  {selected.side === 'supports'
-                    ? 'Supporting argument'
-                    : selected.side === 'opposes'
-                      ? 'Opposing argument'
-                      : 'The proposition'}
+            {focused ? (
+              <div className="rounded-xl border border-border-light bg-surface-card p-5 shadow-sm">
+                {trail.length > 1 && (
+                  <nav aria-label="What this answers" className="mb-3 border-b border-border-light pb-3">
+                    <ol className="flex flex-col gap-1">
+                      {trail.slice(0, -1).map((step) => (
+                        <li key={step.id}>
+                          <button
+                            type="button"
+                            onClick={() => setFocusedId(step.id)}
+                            className="line-clamp-1 w-full text-left text-xs text-text-muted hover:text-text-body focus:outline-none focus-visible:underline"
+                          >
+                            {step.body}
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  </nav>
+                )}
+
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+                  {focused.side === null
+                    ? 'The proposition'
+                    : focused.side === 'supports'
+                      ? 'Supporting argument'
+                      : 'Opposing argument'}
                 </p>
-                <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-text-body">
-                  {selected.body}
-                </p>
-              </>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-text-body">{focused.body}</p>
+
+                {replies.length > 0 ? (
+                  <div className="mt-4 border-t border-border-light pt-4">
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+                      {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
+                    </p>
+                    <ul className="flex flex-col gap-2">
+                      {replies.map((reply) => (
+                        <li key={reply.id}>
+                          <button
+                            type="button"
+                            onClick={() => setFocusedId(reply.id)}
+                            // Same left edge as ClaimCard: solid supporting,
+                            // dashed opposing, so side never rests on colour.
+                            className={`w-full rounded-lg border border-border-light border-l-[3px] bg-surface-primary px-3 py-2 text-left text-sm leading-snug text-text-body transition-colors hover:bg-surface-hover focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${
+                              reply.side === 'supports'
+                                ? 'border-l-claim-supports [border-left-style:solid]'
+                                : 'border-l-claim-opposes [border-left-style:dashed]'
+                            }`}
+                          >
+                            <span className="line-clamp-3">{reply.body}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <p className="mt-4 border-t border-border-light pt-4 text-sm text-text-muted">
+                    Nobody has answered this one.
+                  </p>
+                )}
+              </div>
             ) : (
-              <p className="text-sm leading-relaxed text-text-secondary">
-                Pick a claim above and it will be written out here in full. The bands are cut
-                to fit; this is not.
-              </p>
+              <p className="text-sm text-text-muted">Pick a box on the map to read it.</p>
             )}
           </aside>
-        </section>
+        </div>
 
-        <section className="mx-auto mt-14 max-w-3xl px-4 md:px-8">
-          <h2 className="text-xl font-bold text-text-body">Why this one</h2>
-          <p className="mt-3 text-sm leading-relaxed text-text-secondary">
-            We did not pick a safe example. If Empowered Vote sells user data, everything
-            else on this site is worth less, and the argument for doing it anyway is not
-            stupid — it is the ordinary pressure every organisation like this one is under.
-            Mapping it is how we expect any community here to handle a question it has not
-            settled, so it would be strange to ask that of anyone else and not do it
-            ourselves.
+        <section className="mt-10 max-w-3xl">
+          <h2 className="text-lg font-bold text-text-body">Why this one</h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-text-secondary">
+            Every community here will one day hold a map like this. Ours is the question we have not
+            settled about ourselves: whether Empowered Vote should be allowed to sell anything at
+            all. It is published whole, with the case against it drawn the same size as the case
+            for, because that is what the map is for.
           </p>
-          <p className="mt-3 text-sm leading-relaxed text-text-secondary">
-            Nothing here is decided. This is one person's argument, laid out so the weak
-            parts are as easy to find as the strong ones.
-          </p>
-          <Link
-            to="/communities"
-            className="mt-6 inline-flex items-center gap-1.5 font-medium text-text-primary hover:underline focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
-          >
-            Find your issue
-            <span aria-hidden="true">→</span>
-          </Link>
         </section>
       </main>
     </>
