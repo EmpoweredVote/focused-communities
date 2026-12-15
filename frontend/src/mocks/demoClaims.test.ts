@@ -13,7 +13,12 @@ import type { ClaimNode, ClaimNodeMeta, ShapeNode } from '../types'
 // checking the real contract even if the hook's constant is renamed or moved.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-const ROOT = 'dddddddd-dddd-4ddd-8ddd-000000000000'
+// Taken from the fixture, not pinned to one id. The tree this module serves is
+// the demo's CONTENT and gets rewritten; every test below is about its SHAPE.
+// Pinning turned one content change into nine failures that said nothing about
+// what had broken.
+const SHAPE = (demoClaimResponse('/api/communities/demo/claims/shape') as { data: ShapeNode[] }).data
+const ROOT = SHAPE.find((n) => n.parentId === null)!.id
 
 function node(path: string): ClaimNode {
   const body = demoClaimResponse(path) as { data: ClaimNode } | null | undefined
@@ -135,8 +140,10 @@ describe('the demo tree pages a column the way the route does', () => {
 })
 
 // The demo writes mutate the module's in-memory tree, so they run last.
-const W_ROOT = 'dddddddd-dddd-4ddd-8ddd-000000000000'
-const W_CHILD = 'dddddddd-dddd-4ddd-8ddd-000000000011'
+const W_ROOT = ROOT
+// A rated supporting child of the root: the rating test needs one that already
+// has a count to leave alone.
+const W_CHILD = SHAPE.find((n) => n.parentId === ROOT && n.side === 'supports')!.id
 
 type NodeBody = {
   data: { claim: { childOpposes: number }; opposes: { id: string; body: string }[] }
@@ -152,7 +159,22 @@ describe('demo claim writes', () => {
     expect(res?.ok).toBe(true)
     const node = demoClaimResponse(`/api/claims/${W_ROOT}`) as NodeBody
     expect(node.data.claim.childOpposes).toBe(before + 1)
-    expect(node.data.opposes.map((c) => c.body)).toContain('A demo reply.')
+
+    // Across every page, not just the first. A new argument is unrated, impact
+    // leads the column sort, and the root's opposing side is longer than one
+    // page — so the reply just posted can legitimately land on page two. Looking
+    // only at page one asserted that the column was short, not that the write
+    // landed.
+    const bodies: string[] = []
+    let path = `/api/claims/${W_ROOT}`
+    for (let guard = 0; guard < 20; guard++) {
+      const page = demoClaimResponse(path) as NodeBody & { meta: ClaimNodeMeta }
+      bodies.push(...page.data.opposes.map((c) => c.body))
+      const next = page.meta.opposes.cursor
+      if (!next || !page.meta.opposes.hasMore) break
+      path = columnPagePath(claimNodePath(W_ROOT), 'opposes', next)
+    }
+    expect(bodies).toContain('A demo reply.')
   })
 
   it('refuses an argument with no side or no text', () => {
