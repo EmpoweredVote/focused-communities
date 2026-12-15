@@ -1,73 +1,62 @@
 import { Link } from 'react-router'
 import { useTheme } from '../hooks/useTheme'
+import { STEWARDSHIP_QUESTION } from '../content/stewardshipArgument'
 
 /**
- * The Empowered Stewardship band, above the directory.
+ * Empowered Stewardship in the directory: a category row like every other,
+ * holding one card.
  *
- * It is here because the directory is where someone arrives with no community
- * of their own and nothing yet to read. Every community below holds a question
- * and, today, no argument — so the first thing the page can actually show is
- * an argument Empowered Vote has with itself, about how it pays for any of
- * this.
+ * It is deliberately not a banner. The directory's whole structure is
+ * "category heading, then the cards in it", and this is one more of those —
+ * the heading's icon slot carries the wordless EV mark where a category
+ * carries its Compass icon, and the card is the same card, so the row reads
+ * as part of the page rather than as an advertisement stuck on top of it.
  *
- * The mark carries the name, the way the header's does, so the band does not
- * repeat "Empowered Vote" twice in two typefaces.
+ * It takes no colour of its own for the same reason. The card's hover edge,
+ * the yellow question rule and the "Open community" line are the directory's,
+ * not this section's.
  */
 export function StewardshipSection() {
   const { isDark } = useTheme()
 
   return (
-    <section
-      aria-labelledby="stewardship-heading"
-      className="border-b border-border-light bg-surface-primary"
-    >
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-5 px-4 py-10 text-center md:px-8">
-        <img
-          src={isDark ? '/images/ev-symbol-dark.svg' : '/images/ev-symbol.svg'}
-          alt=""
-          aria-hidden="true"
-          className="h-12 w-auto md:h-14"
-        />
-
-        <h2 id="stewardship-heading" className="text-2xl font-extrabold tracking-tight md:text-3xl">
-          <span className="text-ev-teal dark:text-ev-teal-light">Empowered</span>
-          <span className="text-ev-coral-text dark:text-ev-coral">Stewardship</span>
+    <section aria-label="Empowered Stewardship">
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <h2 className="flex items-center gap-2.5 text-lg font-bold text-text-body">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-hover text-text-primary">
+            {/* The mark sits where a category's icon sits, at the icon's size. */}
+            <img
+              src={isDark ? '/images/ev-symbol-dark.svg' : '/images/ev-symbol.svg'}
+              alt=""
+              aria-hidden="true"
+              className="h-[18px] w-[18px] object-contain"
+            />
+          </span>
+          Empowered Stewardship
         </h2>
+      </div>
 
-        <p className="max-w-2xl text-sm leading-relaxed text-text-secondary">
-          Every community here will one day hold an argument map. Here is ours, about a
-          question we have not settled: whether Empowered Vote should be allowed to sell
-          anything at all. Read it to see what a map does to a disagreement — the case for,
-          the case against, and every objection someone has already answered.
-        </p>
-
-        {/* R79's escape hatch, spent here. The house button is bg-ev-coral with
-            white on it, which index.contrast.test.ts records at 3.14:1 across
-            its ten other call sites; this one is the most prominent call to
-            action on the directory, so it takes --color-ev-coral-hover instead
-            — 4.64:1 with white, in both themes, since the token has no dark
-            override. That leaves no darker coral for a hover fill, and the only
-            lighter one is the 3.14:1 it just left, so hover is told by the
-            shadow and by the arrow moving rather than by the colour. The arrow
-            is motion-safe; the shadow is not, so the hover still reads when
-            motion is turned off. */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Link
           to="/stewardship"
-          className="group inline-flex items-center gap-2 rounded-lg bg-ev-coral-hover px-5 py-2.5 font-semibold text-white shadow-sm transition-shadow hover:shadow-md focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+          className="group flex h-full flex-col rounded-xl border border-border-light bg-surface-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-ev-teal hover:shadow-md focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring dark:hover:border-ev-teal-light"
         >
-          Pay for Power
-          <svg
-            viewBox="0 0 20 20"
-            fill="currentColor"
-            className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-0.5"
-            aria-hidden="true"
-          >
-            <path
-              fillRule="evenodd"
-              d="M3 10a.75.75 0 0 1 .75-.75h10.64l-3.97-3.97a.75.75 0 1 1 1.06-1.06l5.25 5.25a.75.75 0 0 1 0 1.06l-5.25 5.25a.75.75 0 1 1-1.06-1.06l3.97-3.97H3.75A.75.75 0 0 1 3 10Z"
-              clipRule="evenodd"
-            />
-          </svg>
+          <span className="font-semibold leading-snug text-text-body">Pay for Power</span>
+          <span className="mt-2 flex gap-2.5">
+            <span className="mt-0.5 w-1 flex-shrink-0 self-stretch rounded-full bg-ev-yellow" aria-hidden="true" />
+            <span className="text-[15px] leading-snug text-text-body">{STEWARDSHIP_QUESTION}</span>
+          </span>
+          <span className="mt-auto pt-4 inline-flex items-center gap-1 text-sm font-medium text-text-primary">
+            Open community
+            <svg
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            >
+              <path fillRule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.64l-3.97-3.97a.75.75 0 1 1 1.06-1.06l5.25 5.25a.75.75 0 0 1 0 1.06l-5.25 5.25a.75.75 0 1 1-1.06-1.06l3.97-3.97H3.75A.75.75 0 0 1 3 10Z" clipRule="evenodd" />
+            </svg>
+          </span>
         </Link>
       </div>
     </section>

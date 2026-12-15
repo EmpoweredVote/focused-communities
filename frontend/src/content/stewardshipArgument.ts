@@ -20,6 +20,12 @@ import type { StewardshipClaim } from '../types'
 
 export const STEWARDSHIP_PROPOSITION_ID = 'root'
 
+// The one-line form of the proposition, for the card in the directory. It
+// lives here with the argument rather than in the component so the site has
+// one place where this question is worded.
+export const STEWARDSHIP_QUESTION =
+  'Should Empowered Vote be allowed to sell goods, services, subscriptions or user data to fund itself?'
+
 export const stewardshipClaims: StewardshipClaim[] = [
   { id: 'root', parentId: null, side: null, body: 'Empowered Vote should alter its bylaws so it can sell goods, services, or user data to make a profit and become financially sustainable.' },
   { id: 'gap', parentId: 'root', side: 'opposes', body: 'The proposition names three revenue lines; the bylaw bars four. Subscriptions are missing, and they are the line a platform like this would reach for first.' },

@@ -152,8 +152,6 @@ export default function DirectoryPage() {
     <>
       <Header />
 
-      <StewardshipSection />
-
       {/* Page header and search, centred */}
       <div className="border-b border-border-light bg-surface-primary">
         <div className="max-w-6xl mx-auto px-4 md:px-8 pt-8 pb-6 text-center">
@@ -218,6 +216,17 @@ export default function DirectoryPage() {
       </div>
 
       <main className="max-w-6xl mx-auto px-4 md:px-8 py-8">
+        {/* The first row of the directory, and the only one that is not a
+            Compass category. It is outside the loading and error branches
+            because it holds no API data: a failed communities request is no
+            reason for the site's own argument to vanish. Hidden while
+            searching or filtering, where every row on screen is a result. */}
+        {!query && !category && (
+          <div className="mb-8">
+            <StewardshipSection />
+          </div>
+        )}
+
         {isLoading && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 9 }).map((_, i) => (

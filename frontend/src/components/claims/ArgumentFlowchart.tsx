@@ -11,6 +11,8 @@ interface ArgumentFlowchartProps {
   activeId: string | null
   onActive: (node: ShapeNode | null) => void
   onOpen: (id: string) => void
+  /** How big to draw it: ArgumentMapView passes the size its context needs. */
+  className?: string
 }
 
 // Dark mode: solid brand yellow and red fills with a black sign. Black beats
@@ -34,7 +36,7 @@ const IMPACT_OPACITY = { low: 0.4, moderate: 0.65, high: 0.95 } as const
  * alone. Boxes carry no words:
  * pointing at one names it in the line under the map.
  */
-export function ArgumentFlowchart({ shape, focusedId, activeId, onActive, onOpen }: ArgumentFlowchartProps) {
+export function ArgumentFlowchart({ shape, focusedId, activeId, onActive, onOpen, className = 'mx-auto block h-[17rem] w-auto max-w-full' }: ArgumentFlowchartProps) {
   const layout = useMemo(() => layoutFlowchart(shape), [shape])
   if (layout.boxes.length === 0) return null
 
@@ -45,7 +47,7 @@ export function ArgumentFlowchart({ shape, focusedId, activeId, onActive, onOpen
       viewBox={`${-pad} ${-pad} ${layout.width + 2 * pad} ${layout.height + 2 * pad}`}
       // The same fixed height as the sunburst, so switching views keeps the
       // band one size; a larger argument scales down to fit.
-      className="mx-auto block h-[17rem] w-auto max-w-full"
+      className={className}
       role="group"
       aria-label="Flowchart of this argument"
     >
