@@ -75,6 +75,16 @@ describe('ArgumentMapView', () => {
     expect(screen.getByText(/2 arguments are not drawn/)).toBeInTheDocument()
   })
 
+  it('counts extra roots only in the single-root sunburst', () => {
+    const extra = { ...nodes[0], id: 'extra-root', parentId: null, depth: 0 }
+    renderView({ nodes: [...nodes, extra] })
+    expect(screen.queryByText(/not drawn/)).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: 'Sunburst' }))
+    expect(screen.getByText(/1 argument is not drawn/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Flowchart' }))
+    expect(screen.queryByText(/not drawn/)).toBeNull()
+  })
+
   it('says when the shape it was given is cut off', () => {
     renderView({ cut: true, completeThroughDepth: 3 })
     expect(screen.getByText(/cut off below level 3/)).toBeInTheDocument()

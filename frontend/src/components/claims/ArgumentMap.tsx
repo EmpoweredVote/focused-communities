@@ -1,6 +1,5 @@
 import { useFocusedClaim } from '../../hooks/useFocusedClaim'
 import { useRootClaim, useTreeShape } from '../../hooks/useClaims'
-import { layoutFlowchart } from '../../lib/flowchart'
 import { ArgumentMapView } from './ArgumentMapView'
 
 interface ArgumentMapProps {
@@ -29,8 +28,6 @@ export function ArgumentMap({ communityId, onOpen }: ArgumentMapProps) {
   const data = shapeQuery.data
   const nodes = data?.nodes ?? []
   const cut = data ? data.meta.truncated || data.meta.completeThroughDepth === null : false
-  // Both drawings skip the same nodes (a missing parent, or a cycle).
-  const unplaced = data ? layoutFlowchart(nodes).unplaced : 0
 
   return (
     <section
@@ -52,7 +49,6 @@ export function ArgumentMap({ communityId, onOpen }: ArgumentMapProps) {
           nodes={nodes}
           focusedId={focusedId}
           onOpen={onOpen}
-          unplaced={unplaced}
           cut={cut}
           completeThroughDepth={data.meta.completeThroughDepth}
         />

@@ -38,25 +38,9 @@ export function StanceCard({ stance, isHighlighted, onChoose }: StanceCardProps)
   return (
     <div
       ref={cardRef}
-      onClick={hasDetail ? () => setExpanded(prev => !prev) : undefined}
-      {...(hasDetail
-        ? {
-            role: 'button',
-            tabIndex: 0,
-            'aria-expanded': expanded,
-            onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                setExpanded(prev => !prev)
-              }
-            },
-          }
-        : {})}
       className={[
         'border rounded-lg p-4 transition-all shadow-sm',
-        hasDetail
-          ? 'cursor-pointer hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring'
-          : '',
+        hasDetail ? 'hover:shadow-md' : '',
         isHighlighted
           ? 'bg-text-primary/10 border-text-primary'
           : 'bg-surface-card border-border-light border-l-4 border-l-transparent',
@@ -64,7 +48,26 @@ export function StanceCard({ stance, isHighlighted, onChoose }: StanceCardProps)
       ].join(' ')}
     >
       {/* Headline — always visible */}
-      <div className="flex items-start justify-between gap-2">
+      <div
+        onClick={hasDetail ? () => setExpanded(prev => !prev) : undefined}
+        {...(hasDetail
+          ? {
+              role: 'button',
+              tabIndex: 0,
+              'aria-expanded': expanded,
+              onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  setExpanded(prev => !prev)
+                }
+              },
+            }
+          : {})}
+        className={[
+          'flex items-start justify-between gap-2',
+          hasDetail ? 'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring' : '',
+        ].join(' ')}
+      >
         <div className="flex-1">
           {isHighlighted && (
             <span className="inline-block mb-1.5 text-xs font-semibold uppercase tracking-wide text-text-primary">
@@ -126,12 +129,7 @@ export function StanceCard({ stance, isHighlighted, onChoose }: StanceCardProps)
           {onChoose && !isHighlighted && (
             <button
               type="button"
-              onClick={(e) => {
-                // The card itself toggles on click; choosing must not also close it.
-                e.stopPropagation()
-                onChoose()
-              }}
-              onKeyDown={(e) => e.stopPropagation()}
+              onClick={onChoose}
               className="mt-4 px-3 py-1.5 text-sm font-medium border border-ev-teal dark:border-ev-teal-light text-ev-teal dark:text-ev-teal-light rounded-lg hover:bg-surface-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
             >
               Select position

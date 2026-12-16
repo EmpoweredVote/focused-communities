@@ -1,11 +1,10 @@
-import { useMemo } from 'react'
 import type { ShapeNode } from '../../types'
 import { describeNode } from '../../lib/claimLabel'
 import { impactWord } from '../../lib/impact'
-import { layoutSunburst } from '../../lib/sunburst'
+import { type SunburstLayout } from '../../lib/sunburst'
 
 interface ArgumentSunburstProps {
-  shape: ShapeNode[]
+  layout: SunburstLayout
   focusedId: string
   /** The argument pointed at here or on the flowchart; both views highlight it. */
   activeId: string | null
@@ -54,8 +53,7 @@ function slicePath(r0: number, r1: number, a0: number, a1: number): string {
  * is colour AND sign (+ / −) on every slice big enough to hold one, and the
  * description below names it, so colour is never the only cue.
  */
-export function ArgumentSunburst({ shape, focusedId, activeId, onActive, onOpen, className = 'mx-auto block h-[17rem] w-auto max-w-full' }: ArgumentSunburstProps) {
-  const layout = useMemo(() => layoutSunburst(shape), [shape])
+export function ArgumentSunburst({ layout, focusedId, activeId, onActive, onOpen, className = 'mx-auto block h-[17rem] w-auto max-w-full' }: ArgumentSunburstProps) {
 
   if (!layout.root) {
     return <p className="text-sm text-text-muted">Nobody has argued about this yet.</p>
