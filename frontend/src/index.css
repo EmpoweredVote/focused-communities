@@ -17,6 +17,12 @@
   --color-ev-teal-light: #59B0C4;
   --color-ev-yellow: #FED12E;
   --color-ev-yellow-light: #FEF3C7;
+  /* The opposing side's green, and the deeper one from the same family that
+     outlines it on white (see the side colours below).
+       #4ADE80 on the dark card #101828 = 10.18:1, black on it = 12.05:1
+       #15803D on the white card = 5.02:1, on the page #F0F8FA = 4.66:1 */
+  --color-ev-green: #4ADE80;
+  --color-ev-green-deep: #15803D;
 
   /* Semantic surface colors (light defaults) */
   --color-surface-primary: #FFFFFF;
@@ -63,22 +69,45 @@
 
   /* Semantic argument-side colors.
      "supports" and "opposes" are roles, not brand paint. Components reference
-     only these two, so recolouring a side is a change here, not a hunt through
-     every card. Contrast measured against the card surface of each mode:
-       light  supports #A67C00 on #FFFFFF = 3.82:1   opposes #FF5740 on #FFFFFF = 3.14:1
-       dark   supports #FED12E on #101828 = 12.15:1  opposes #FF5740 on #0F1A1E = 5.64:1
-     Supports has a dark override because the brand yellow only works on a
-     dark card; light mode uses a deeper gold (see below). Both sides clear the
-     3:1 a border, rule, fill or icon needs, and both fail 4.5:1 for text, so
-     neither token may ever set `color:` on something a reader has to read. */
-  /* Supports is the brand yellow. #FED12E itself is 1.46:1 on the white card,
-     far under 3:1, so light mode takes a deeper gold from the same family:
-       light #A67C00 3.82:1 on the card, 3.50:1 on the page background
-       dark  #FED12E (the brand yellow) 12.15:1 on the card
-     Like opposes, it is for borders, rules, fills and icons, never text. */
+     only these tokens, so recolouring a side is a change here, not a hunt
+     through every card.
+
+     The side colour is the bright brand yellow and green in BOTH modes, so the
+     argument pops in light mode as it does in dark: card edges, column rules,
+     map boxes and slices, swatches, buttons, bar fills.
+       light  supports #FED12E on #FFFFFF = 1.46:1   opposes #4ADE80 on #FFFFFF = 1.74:1
+       dark   supports #FED12E on #101828 = 12.15:1  opposes #4ADE80 on #101828 = 10.18:1
+     On white that is under the 3:1 a meaningful shape needs, so each use is
+     one of two kinds:
+       - a filled shape (a map box or slice, a legend swatch, the add button):
+         drawn bright AND outlined in the -edge token below, which holds the
+         shape against white (gold 3.82:1, green 5.02:1). In dark mode the
+         edge is the bright colour itself.
+       - a thin line or bar (card edges, column rules, impact bars, the chosen
+         rating step): the -line token below (see there).
+     A sign drawn on a bright fill is black (14.37:1 on the yellow, 12.05:1 on
+     the green). Neither token may ever set `color:` on text. */
   --color-ev-yellow-deep: #A67C00;
-  --color-claim-supports: var(--color-ev-yellow-deep);
-  --color-claim-opposes: var(--color-ev-coral);
+  --color-claim-supports: var(--color-ev-yellow);
+  --color-claim-opposes: var(--color-ev-green);
+  --color-claim-supports-edge: var(--color-ev-yellow-deep);
+  --color-claim-opposes-edge: var(--color-ev-green-deep);
+  /* Thin lines and bars: a card's left edge, the rule under a column heading,
+     an impact bar's fill, the chosen rating step.
+     Supports is the bright brand yellow, as on the + button. No yellow that
+     still reads as yellow clears 3:1 on white (one that does is the dull gold
+     #B58500), so it is used two ways:
+       - card edges and column rules are decorative: the side is said in words
+         beside them (the column heading, the card's label), so WCAG 1.4.11
+         asks no ratio of them. Bright alone.
+       - an impact bar's fill and the chosen rating step carry information, so
+         they are outlined in --color-claim-supports-edge (3.82:1), as the +
+         button is.
+     Opposes takes the most vivid green that clears 3:1 on its own:
+       #16A34A  3.30:1 card, 3.06:1 page
+     Dark mode uses the bright colours (12.15:1 and 10.18:1 on the card). */
+  --color-claim-supports-line: var(--color-ev-yellow);
+  --color-claim-opposes-line: #16A34A;
 
   /* The fill for a claim that takes no side — a root, which is the default
      landing view. It used to borrow --color-border-medium, which is a hairline
@@ -211,7 +240,10 @@ html.dark {
   color-scheme: dark;
   --color-ev-yellow-light: #4A3A05;
   --color-focus-ring: #59B0C4;
-  --color-claim-supports: var(--color-ev-yellow);
+  --color-claim-supports-edge: var(--color-ev-yellow);
+  --color-claim-opposes-edge: var(--color-ev-green);
+  --color-claim-supports-line: var(--color-ev-yellow);
+  --color-claim-opposes-line: var(--color-ev-green);
   --color-claim-neutral: #99A1AF;
   --color-impact-track: #6A7282;
   --color-link: var(--color-ev-teal-light);
@@ -275,13 +307,13 @@ html {
   to { opacity: 1; transform: none; }
 }
 @keyframes fc-select {
-  to { background-color: var(--color-claim-supports); }
+  to { background-color: var(--color-claim-supports-line); }
 }
 @keyframes fc-press {
   50% { transform: scale(0.92); }
 }
 @media (prefers-reduced-motion: reduce) {
   .fc-anim { animation: none !important; }
-  .fc-selected { background-color: var(--color-claim-supports); }
+  .fc-selected { background-color: var(--color-claim-supports-line); }
   html { scroll-behavior: auto; }
 }

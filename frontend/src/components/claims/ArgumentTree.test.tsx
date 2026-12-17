@@ -64,7 +64,7 @@ const h = vi.hoisted(() => ({
     opposes: null as unknown as ColumnStub,
   },
   columnArgs: [] as { path: string | undefined; side: string }[],
-  mounts: { seasonSelector: 0, stanceCard: 0, threadForm: 0 },
+  mounts: { stanceCard: 0, threadForm: 0 },
   // Every claim id an ImpactControl with a live scale was mounted against, in
   // order. A counter is the only thing that can tell "React kept this
   // instance" from "React threw it away and built an identical one" (R97).
@@ -200,7 +200,6 @@ function spy(which: keyof typeof h.mounts, label: string) {
     return <div>{label}</div>
   }
 }
-vi.mock('../../components/SeasonSelector', () => ({ SeasonSelector: spy('seasonSelector', 'band-1') }))
 vi.mock('../../components/StanceCard', () => ({ StanceCard: spy('stanceCard', 'band-2') }))
 vi.mock('../../components/ThreadCreateForm', () => ({ ThreadCreateForm: spy('threadForm', 'band-4') }))
 
@@ -369,7 +368,6 @@ beforeEach(() => {
   h.create.error = undefined
   h.calls.root = []
   h.calls.node = []
-  h.mounts.seasonSelector = 0
   h.mounts.stanceCard = 0
   h.mounts.threadForm = 0
   h.impactMounts = []
@@ -552,22 +550,20 @@ describe('ArgumentTree — a merged or removed claim in focus (I1)', () => {
     expect(screen.queryByTestId('focused-claim-merged')).not.toBeInTheDocument()
     expect(screen.queryByTestId('claim-closed-to-writes')).not.toBeInTheDocument()
     expect(container.querySelectorAll('[data-add-side]')).toHaveLength(2)
-    expect(screen.getByRole('radiogroup')).toBeInTheDocument()
+    // One scale per argument in the columns, none on the claim in focus.
+    expect(screen.getAllByRole('radiogroup')).toHaveLength(2)
   })
 })
 
 describe('ArgumentTree — the rating control belongs to one claim (I7)', () => {
-  it('rebuilds the scale when the reader moves to another claim', () => {
+  it('mounts one scale under each argument, against that argument, and none on the claim in focus', () => {
     // RatingScale holds its own mutation, and what it shows falls back to the
-    // in-flight choice and renders the last error. Reused across a claim
-    // change, it tells the reader their rating of claim B is a value they in
-    // fact gave claim A. Only a mount counter can tell a rebuild from a reuse.
+    // in-flight choice and renders the last error. Shared between claims, it
+    // would tell the reader their rating of claim B is one they gave claim A.
     h.auth = { state: 'connected', user: connectedUser }
     renderTree()
-    expect(h.impactMounts).toEqual([ROOT_ID])
-
-    fireEvent.click(screen.getByRole('button', { name: /Demo supporting argument/ }))
-    expect(h.impactMounts).toEqual([ROOT_ID, SUPPORT_ID])
+    expect([...h.impactMounts].sort()).toEqual([SUPPORT_ID, OPPOSE_ID])
+    expect(h.impactMounts).not.toContain(ROOT_ID)
   })
 })
 
@@ -613,7 +609,9 @@ describe('ArgumentTree — both columns page independently (C2)', () => {
 
 describe('ArgumentTree — who may rate and who may add', () => {
   it('gives a signed-out reader the aggregate, no scale, and the reason', () => {
-    h.root = loaded(nodeOf({ claim: claim({ ratingCount: 3, impact: 7 }) }))
+    h.root = loaded(
+      nodeOf({ supports: [claim({ id: SUPPORT_ID, side: 'supports', body: 'Demo supporting argument.', ratingCount: 3, impact: 7 })] }),
+    )
     renderTree()
     // The aggregate is still there — the bar is a role="img" with a word.
     expect(screen.getByRole('img', { name: /Impact so far/ })).toBeInTheDocument()
@@ -637,7 +635,7 @@ describe('ArgumentTree — who may rate and who may add', () => {
     h.auth = { state: 'connected_no_compass', user: { ...connectedUser, completed_onboarding: false } }
     const { container } = renderTree()
     expect(container.querySelectorAll('[data-add-side]')).toHaveLength(2)
-    expect(screen.getByRole('radiogroup')).toBeInTheDocument()
+    expect(screen.getAllByRole('radiogroup').length).toBeGreaterThan(0)
     expect(screen.queryByTestId('claim-gate-not-connected')).not.toBeInTheDocument()
   })
 
@@ -655,8 +653,9 @@ describe('ArgumentTree — who may rate and who may add', () => {
   it('puts the rating scale outside every button, where it is valid HTML', () => {
     h.auth = { state: 'connected', user: connectedUser }
     renderTree()
-    const group = screen.getByRole('radiogroup')
-    expect(group.closest('button')).toBeNull()
+    for (const group of screen.getAllByRole('radiogroup')) {
+      expect(group.closest('button')).toBeNull()
+    }
     for (const radio of screen.getAllByRole('radio')) {
       expect(radio.closest('button')).toBeNull()
     }
@@ -1052,7 +1051,7 @@ describe('CommunityHubPage — band 3 in place', () => {
 
   it('keeps bands 1, 2 and 4 mounted while the focused claim changes', () => {
     renderPage()
-    expect(h.mounts).toEqual({ seasonSelector: 1, stanceCard: 1, threadForm: 1 })
+    expect(h.mounts).toEqual({ stanceCard: 1, threadForm: 1 })
 
     fireEvent.click(screen.getByText('Demo supporting argument.'))
 
@@ -1061,14 +1060,14 @@ describe('CommunityHubPage — band 3 in place', () => {
     expect(h.calls.node).toContain(SUPPORT_ID)
     // …and no sibling band was torn down and rebuilt. A key derived from the
     // location anywhere above these would bump every counter here.
-    expect(h.mounts).toEqual({ seasonSelector: 1, stanceCard: 1, threadForm: 1 })
+    expect(h.mounts).toEqual({ stanceCard: 1, threadForm: 1 })
   })
 
   it('keeps the sibling bands mounted when the reader zooms back out too', () => {
     renderPage(`/communities/test-slug?claim=${SUPPORT_ID}`)
-    expect(h.mounts).toEqual({ seasonSelector: 1, stanceCard: 1, threadForm: 1 })
+    expect(h.mounts).toEqual({ stanceCard: 1, threadForm: 1 })
     fireEvent.click(screen.getByText('Back to the top of this argument'))
     expect(screen.getByTestId('loc')).not.toHaveTextContent('claim=')
-    expect(h.mounts).toEqual({ seasonSelector: 1, stanceCard: 1, threadForm: 1 })
+    expect(h.mounts).toEqual({ stanceCard: 1, threadForm: 1 })
   })
 })

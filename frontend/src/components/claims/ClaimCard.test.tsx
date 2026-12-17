@@ -46,11 +46,10 @@ describe('ClaimCard', () => {
     const oppCard = opp.querySelector('[data-side]')!
     expect(oppCard.getAttribute('data-side')).toBe('opposes')
 
-    // R77: the two sides must still differ with colour removed. The border
-    // style is the non-colour carrier, so the two cards' border-left-style
-    // must not be the same utility.
+    // Both sides draw a solid rule; with colour removed, the side label
+    // ("Supports" / "Opposes") is what tells them apart.
     expect(supCard.className).toContain('border-left-style:solid')
-    expect(oppCard.className).toContain('border-left-style:dashed')
+    expect(oppCard.className).toContain('border-left-style:solid')
     expect(supCard.className).toContain('border-l-claim-supports')
     expect(oppCard.className).toContain('border-l-claim-opposes')
   })
@@ -190,15 +189,18 @@ describe('claim side tokens (R74, R75)', () => {
   const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
 
   it('defines semantic side tokens rather than using brand colours directly', () => {
-    expect(css).toMatch(/--color-claim-supports:\s*var\(--color-ev-yellow-deep\)/)
-    expect(css).toMatch(/--color-claim-opposes:\s*var\(--color-ev-coral\)/)
+    expect(css).toMatch(/--color-claim-supports:\s*var\(--color-ev-yellow\)/)
+    expect(css).toMatch(/--color-claim-opposes:\s*var\(--color-ev-green\)/)
   })
 
-  it('uses the brand yellow for supports in dark mode, and a deeper gold in light', () => {
-    // #FED12E is 1.46:1 on the white card, so light mode cannot use it.
+  it('keeps the sides bright in both modes, with a deeper edge in light mode only', () => {
+    // #FED12E is 1.46:1 on the white card, so shapes take a deeper gold outline.
     expect(css).toMatch(/--color-ev-yellow-deep:\s*#A67C00/)
+    expect(css).toMatch(/--color-claim-supports-edge:\s*var\(--color-ev-yellow-deep\)/)
+    expect(css).toMatch(/--color-claim-opposes-edge:\s*var\(--color-ev-green-deep\)/)
     const dark = css.slice(css.indexOf('html.dark'))
-    expect(dark).toMatch(/--color-claim-supports:\s*var\(--color-ev-yellow\)/)
+    expect(dark).toMatch(/--color-claim-supports-edge:\s*var\(--color-ev-yellow\)/)
+    expect(dark).not.toMatch(/--color-claim-supports:/)
   })
 
   it('has no + of its own: the whole card is one button that opens the argument', () => {

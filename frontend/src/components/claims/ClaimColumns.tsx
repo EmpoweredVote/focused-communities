@@ -29,6 +29,8 @@ interface ClaimColumnsProps {
   supports: ColumnFeed
   opposes: ColumnFeed
   onOpen: (id: string) => void
+  /** Whether the reader may rate a given argument in the columns. */
+  canRate?: (claim: Claim) => boolean
   /**
    * Open the form that adds an argument on this side of the claim in focus.
    * Omit it and the headings offer no + (a reader who may not add, or a claim
@@ -46,6 +48,7 @@ interface ColumnProps extends ColumnFeed {
   /** "supporting arguments" / "opposing arguments", written out per side. */
   what: string
   onOpen: (id: string) => void
+  canRate?: (claim: Claim) => boolean
   onAdd?: (side: ClaimSide) => void
   adding?: boolean
   addForm?: ReactNode
@@ -55,31 +58,28 @@ const ADD_LABEL: Record<ClaimSide, string> = {
   supports: 'Add a supporting argument',
   opposes: 'Add an opposing argument',
 }
-// The + takes its side's colour on the icon (a graphic: 3:1 is the bar). In
-// dark mode the button is filled with the side's colour (brand yellow, red)
-// and the + is black, which beats white on both: 14.4:1 vs 1.5:1 on the
-// yellow, 6.7:1 vs 3.1:1 on the red.
+// The button is filled with the side's bright colour (brand yellow, green) in
+// both modes and the + is black, which beats white on both: 14.4:1 vs 1.5:1
+// on the yellow, 12.1:1 vs 1.7:1 on the green. In light mode the border is the
+// side's deeper colour, which holds the circle against the white card.
 const PLUS_ICON: Record<ClaimSide, string> = {
-  supports: 'fill-claim-supports dark:fill-black',
-  opposes: 'fill-claim-opposes dark:fill-black',
+  supports: 'fill-black',
+  opposes: 'fill-black',
 }
 const PLUS_OFF: Record<ClaimSide, string> = {
-  supports:
-    'border-border-medium bg-surface-card hover:bg-surface-hover dark:border-claim-supports dark:bg-claim-supports dark:hover:brightness-110',
-  opposes:
-    'border-border-medium bg-surface-card hover:bg-surface-hover dark:border-claim-opposes dark:bg-claim-opposes dark:hover:brightness-110',
+  supports: 'border-claim-supports-edge bg-claim-supports hover:brightness-105 dark:hover:brightness-110',
+  opposes: 'border-claim-opposes-edge bg-claim-opposes hover:brightness-105 dark:hover:brightness-110',
 }
 const PLUS_ON: Record<ClaimSide, string> = {
-  supports: 'border-claim-supports bg-claim-supports',
-  opposes: 'border-claim-opposes bg-claim-opposes',
+  supports: 'border-claim-supports-edge bg-claim-supports',
+  opposes: 'border-claim-opposes-edge bg-claim-opposes',
 }
 
 // The side colour lives in the rule under the heading, never in the heading's
-// own `color:` — on white, opposes reads at 3.14:1, which clears 3:1 for a rule
-// and fails 4.5:1 for text.
+// own `color:`. The rule takes the -line shade, which clears 3:1 on the card.
 const SIDE_RULE: Record<ClaimSide, string> = {
-  supports: 'border-claim-supports',
-  opposes: 'border-claim-opposes',
+  supports: 'border-claim-supports-line',
+  opposes: 'border-claim-opposes-line',
 }
 
 function Column({
@@ -94,6 +94,7 @@ function Column({
   requestPath,
   onShowMore,
   onOpen,
+  canRate,
   onAdd,
   adding = false,
   addForm,
@@ -128,7 +129,7 @@ function Column({
             <svg
               viewBox="0 0 20 20"
               aria-hidden="true"
-              className={`h-4 w-4 transition-transform ${adding ? 'rotate-45 fill-surface-card dark:fill-black' : PLUS_ICON[side]}`}
+              className={`h-4 w-4 transition-transform ${adding ? 'rotate-45 fill-black' : PLUS_ICON[side]}`}
             >
               <path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" />
             </svg>
@@ -143,7 +144,7 @@ function Column({
         <ul className="space-y-2">
           {claims.map((claim) => (
             <li key={claim.id}>
-              <ClaimCard claim={claim} onOpen={onOpen} />
+              <ClaimCard claim={claim} onOpen={onOpen} canRate={canRate?.(claim) ?? false} />
             </li>
           ))}
         </ul>
@@ -189,6 +190,7 @@ export function ClaimColumns({
   supports,
   opposes,
   onOpen,
+  canRate,
   onAdd,
   adding = null,
   addForm,
@@ -203,6 +205,7 @@ export function ClaimColumns({
         heading="Supports"
         what="supporting arguments"
         onOpen={onOpen}
+        canRate={canRate}
         onAdd={onAdd}
         adding={adding === 'supports'}
         addForm={addForm}
@@ -213,6 +216,7 @@ export function ClaimColumns({
         heading="Opposes"
         what="opposing arguments"
         onOpen={onOpen}
+        canRate={canRate}
         onAdd={onAdd}
         adding={adding === 'opposes'}
         addForm={addForm}

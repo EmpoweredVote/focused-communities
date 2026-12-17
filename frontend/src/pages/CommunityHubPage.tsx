@@ -9,7 +9,6 @@ import { session } from '../lib/session'
 import type { Chair } from '../types'
 import { useThreads } from '../hooks/useThreads'
 import { StanceCard } from '../components/StanceCard'
-import { SeasonSelector } from '../components/SeasonSelector'
 import { SeasonNotes, SeasonFallbackNotice } from '../components/SeasonNotes'
 import { StanceCardSkeleton, ThreadListItemSkeleton } from '../components/SkeletonCard'
 import { BackNav } from '../components/BackNav'
@@ -18,14 +17,11 @@ import { ThreadCreateForm } from '../components/ThreadCreateForm'
 import { Header } from '../components/Header'
 import { ArgumentTree } from '../components/claims/ArgumentTree'
 import { ArgumentMap } from '../components/claims/ArgumentMap'
+import { TopicTabs } from '../components/TopicTabs'
+import { TOPIC_TABS, type TopicTabId } from '../lib/topicTabs'
 
-type TabId = 'positions' | 'arguments' | 'discussion'
-const TABS: { id: TabId; label: string }[] = [
-  { id: 'arguments', label: 'Arguments' },
-  { id: 'positions', label: 'Positions' },
-  { id: 'discussion', label: 'Discussion' },
-]
-const TAB_IDS = TABS.map((t) => t.id)
+type TabId = TopicTabId
+const TAB_IDS = TOPIC_TABS.map((t) => t.id)
 
 
 export default function CommunityHubPage() {
@@ -99,10 +95,10 @@ export default function CommunityHubPage() {
       },
       { replace: true },
     )
-    // After the tab switch renders, bring the argument into view if it is
-    // off screen (the map is above it, so it usually starts below the fold).
+    // After the claim opens, bring the argument into view if it is off
+    // screen (the map is above it, so it usually starts below the fold).
     window.setTimeout(() => {
-      const panel = document.getElementById('panel-arguments')
+      const panel = document.getElementById('argument-tree')
       if (!panel) return
       const top = panel.getBoundingClientRect().top
       if (top < 0 || top > window.innerHeight * 0.6) {
@@ -199,17 +195,6 @@ export default function CommunityHubPage() {
       <div className="max-w-4xl lg:max-w-6xl mx-auto px-4 py-8">
         <BackNav to="/communities" label="Communities" />
 
-        {/* Two columns on desktop: the map, the question and the tabs on the
-            left; the season's notes on the right, in view while scrolling. */}
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-x-10">
-        <div className="lg:col-start-1 lg:row-start-1">
-        {/* The argument map, at the top of the page on every tab, as Kialo
-            puts it: the whole argument stays in reach whatever the reader is
-            doing below. */}
-        <div className="mb-8">
-          <ArgumentMap communityId={community.id} onOpen={openFromMap} />
-        </div>
-
         {/* Topic header. The season's question is the page's heading, labelled
             with the topic's name; with no question to show, the topic's name
             is the heading. A fallback notice comes before the question, so the
@@ -222,6 +207,21 @@ export default function CommunityHubPage() {
             <div className="mb-3 max-w-2xl empty:hidden">
               <SeasonFallbackNotice view={seasonParamRejected ? { ...view, isFallback: true } : view} />
             </div>
+          )}
+          {/* Seasons are switched in the notes on the Positions tab. Reading an
+              earlier one (from a shared link, say) is said here on every tab,
+              with the way back. */}
+          {view && defaultSeason !== null && view.season.number !== defaultSeason && !view.isFallback && !seasonParamRejected && (
+            <p data-testid="earlier-season" className="mb-3 text-sm text-text-secondary">
+              You are reading {view.season.name}.{' '}
+              <button
+                type="button"
+                onClick={() => changeSeason(defaultSeason)}
+                className="font-medium text-link underline hover:text-link-hover"
+              >
+                Back to the current season
+              </button>
+            </p>
           )}
           {view ? (
             <h1
@@ -242,36 +242,8 @@ export default function CommunityHubPage() {
               This topic has no published question yet.
             </p>
           )}
-          {/* Band 1: which season's question this is */}
-          {seasonList.data && (
-            <div className="mt-6 max-w-2xl">
-              <SeasonSelector
-                seasons={seasonList.data.seasons}
-                value={(view && !seasonStale ? view.season.number : selectedSeason) ?? -1}
-                onChange={changeSeason}
-              />
-            </div>
-          )}
-        </div>
         </div>
 
-        {/* The season's patch notes: beside the page on desktop, one collapsed
-            line under the question on mobile. */}
-        {view && (
-          <aside
-            aria-busy={seasonStale}
-            className={`mb-8 max-w-2xl lg:max-w-none lg:mb-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-start lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto transition-opacity ${seasonStale ? 'opacity-50' : ''}`}
-          >
-            <SeasonNotes
-              view={view}
-              seasons={seasonList.data?.seasons}
-              onSelectSeason={changeSeason}
-              defaultSeason={defaultSeason}
-            />
-          </aside>
-        )}
-
-        <div className="lg:col-start-1 lg:row-start-2">
         {/* Above the tabs, not inside the Positions panel. The seasons call
             feeds the question, the notes and the positions alike, so when it
             fails the reader must be told wherever they are standing — inside a
@@ -292,43 +264,30 @@ export default function CommunityHubPage() {
           </div>
         )}
 
-        {/* Positions, the argument, the discussion and the map as tabs:
+        {/* Positions, the argument (with its map) and the discussion as tabs:
             stacked they made the page very long. Every panel stays mounted
             and the inactive ones are hidden, so a half-written argument or
             thread survives a tab switch. */}
-        <div
-          role="tablist"
-          aria-label="Explore this topic"
-          className="mb-6 flex gap-6 border-b border-border-light"
-        >
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              id={`tab-${t.id}`}
-              aria-selected={tab === t.id}
-              aria-controls={`panel-${t.id}`}
-              tabIndex={tab === t.id ? 0 : -1}
-              onClick={() => changeTab(t.id)}
-              onKeyDown={(e) => {
-                if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
-                e.preventDefault()
-                const i = TABS.findIndex((x) => x.id === tab)
-                const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]
-                changeTab(next.id)
-                document.getElementById(`tab-${next.id}`)?.focus()
-              }}
-              className={`-mb-px border-b-2 px-1 pb-3 text-lg font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${
-                tab === t.id
-                  ? 'border-text-primary text-text-primary'
-                  : 'border-transparent text-text-secondary hover:text-text-body'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <TopicTabs tab={tab} onChange={changeTab} />
+
+        {/* The panels span the full width. On Positions only, the season's
+            notes join them in a column on the right (above the positions on
+            mobile), in view while scrolling. */}
+        <div className={tab === 'positions' ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-x-10' : ''}>
+        {view && tab === 'positions' && (
+          <aside
+            aria-busy={seasonStale}
+            className={`mb-8 max-w-2xl lg:max-w-none lg:mb-0 lg:col-start-2 lg:row-start-1 lg:self-start lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto transition-opacity ${seasonStale ? 'opacity-50' : ''}`}
+          >
+            <SeasonNotes
+              view={view}
+              seasons={seasonList.data?.seasons}
+              onSelectSeason={changeSeason}
+              defaultSeason={defaultSeason}
+            />
+          </aside>
+        )}
+        <div className="lg:col-start-1 lg:row-start-1">
 
         {/* Band 2: the season's chairs */}
         <div role="tabpanel" id="panel-positions" aria-labelledby="tab-positions" hidden={tab !== 'positions'} className="mb-10">
@@ -372,7 +331,8 @@ export default function CommunityHubPage() {
           {/* Notes above the scale start where the cards do: past the 1.75rem dot
               column and its 0.75rem gap, and end where the cards end. */}
           {displayedChairs.length > 0 && myPosition.kind === 'known' && (
-            <div className="mb-4 ml-10 max-w-[calc(42rem-2.5rem)] rounded-lg border border-border-light bg-surface-card px-4 py-3 text-sm">
+            // Plain text, no box: a boxed note here read as one more position.
+            <div className="mb-8 ml-10 max-w-[calc(42rem-2.5rem)] leading-relaxed">
               {myPosition.counts ? (
                 <p className="text-text-body">
                   Your position counts toward this community. Changing it here also updates your compass.
@@ -390,7 +350,7 @@ export default function CommunityHubPage() {
             </div>
           )}
           {displayedChairs.length > 0 && myPosition.kind === 'none' && signedOut && (
-            <p className="mb-4 ml-10 max-w-[calc(42rem-2.5rem)] text-sm text-text-muted">
+            <p className="mb-8 ml-10 max-w-[calc(42rem-2.5rem)] leading-relaxed text-text-muted">
               <button
                 type="button"
                 onClick={() => signIn()}
@@ -462,9 +422,14 @@ export default function CommunityHubPage() {
             nothing, which is the correct amount for a reservation. */}
         <section data-slot="badges" />
 
-        {/* Band 3: the argument */}
+        {/* Band 3: the argument, with its map at the top of the tab. */}
         <div role="tabpanel" id="panel-arguments" aria-labelledby="tab-arguments" hidden={tab !== 'arguments'}>
-          <ArgumentTree communityId={community.id} showMap={false} />
+          <div className="mb-8">
+            <ArgumentMap communityId={community.id} onOpen={openFromMap} />
+          </div>
+          <div id="argument-tree">
+            <ArgumentTree communityId={community.id} showMap={false} />
+          </div>
         </div>
 
         <div role="tabpanel" id="panel-discussion" aria-labelledby="tab-discussion" hidden={tab !== 'discussion'}>

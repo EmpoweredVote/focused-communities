@@ -1,4 +1,4 @@
-import type { ShapeNode, StewardshipClaim } from '../types'
+import type { Claim, ShapeNode, StewardshipClaim } from '../types'
 
 /**
  * Turns the editorial Empowered Stewardship argument into the same
@@ -118,4 +118,33 @@ export function pathTo(claims: StewardshipClaim[], id: string): StewardshipClaim
     node = node.parentId === null ? undefined : byId.get(node.parentId)
   }
   return out
+}
+
+/**
+ * One editorial claim as the `Claim` the argument's cards read, so the page
+ * draws it with the same ClaimCard and focused-claim card as a community.
+ *
+ * Every field here has a real value, not a placeholder: nobody has rated these
+ * (impact 5, ratingCount 0, the same "unrated" a community's new claim shows);
+ * there are no pseudonymous authors (the page's byline names the one author,
+ * so the cards carry none, which ClaimCard renders as no byline); nothing is
+ * merged or removed; and the dates are '' because the cards never show them.
+ */
+export function toClaim(claims: StewardshipClaim[], claim: StewardshipClaim): Claim {
+  const replies = claims.filter((c) => c.parentId === claim.id)
+  return {
+    id: claim.id,
+    side: claim.side,
+    body: claim.body,
+    authorPseudonym: null,
+    impact: UNRATED_IMPACT,
+    ratingCount: 0,
+    childSupports: replies.filter((c) => c.side === 'supports').length,
+    childOpposes: replies.filter((c) => c.side === 'opposes').length,
+    isHidden: false,
+    mergedInto: null,
+    createdAt: '',
+    updatedAt: '',
+    myRating: null,
+  }
 }

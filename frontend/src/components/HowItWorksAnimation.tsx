@@ -289,13 +289,13 @@ function SceneArgument({ data }: { data: HowItWorksData }) {
         {which === 'supports' ? 'Supports' : 'Opposes'}
       </span>
       <span
-        className={`fc-anim block h-0.5 rounded-full ${which === 'supports' ? 'bg-claim-supports' : 'bg-claim-opposes'}`}
+        className={`fc-anim block h-0.5 rounded-full ${which === 'supports' ? 'bg-claim-supports-line' : 'bg-claim-opposes-line'}`}
         style={fill(delay)}
       />
       <div className="fc-anim flex gap-2.5 rounded-lg border border-border-light p-2.5" style={rise(delay + 250)}>
         <span
           className={`w-1 flex-shrink-0 self-stretch rounded-full ${
-            which === 'supports' ? 'bg-claim-supports' : 'bg-claim-opposes'
+            which === 'supports' ? 'bg-claim-supports-line' : 'bg-claim-opposes-line'
           }`}
         />
         <span className="flex flex-1 flex-col gap-1.5">
@@ -303,7 +303,7 @@ function SceneArgument({ data }: { data: HowItWorksData }) {
           <Bar className="w-2/3" />
           <span className="mt-1 block h-1.5 w-full overflow-hidden rounded-full border border-impact-track">
             <span
-              className={`fc-anim block h-full ${which === 'supports' ? 'w-4/5 bg-claim-supports' : 'w-1/2 bg-claim-opposes'}`}
+              className={`fc-anim block h-full ${which === 'supports' ? 'w-4/5 bg-claim-supports-line' : 'w-1/2 bg-claim-opposes-line'}`}
               style={fill(delay + 700)}
             />
           </span>
@@ -336,7 +336,7 @@ function SceneArgument({ data }: { data: HowItWorksData }) {
             <span
               key={i}
               className={`fc-anim h-4 flex-1 rounded-sm border ${i === 6 ? 'fc-selected ' : ''}${
-                i === 6 ? 'border-claim-supports' : 'border-border-medium'
+                i === 6 ? 'border-claim-supports-edge' : 'border-border-medium'
               }`}
               style={i === 6 ? { animation: `fc-select ${t(300)}ms ease-out ${t(2600)}ms both` } : undefined}
             />

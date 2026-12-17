@@ -1,19 +1,28 @@
 import type { ShapeNode } from '../types'
 
 /**
- * Left-to-right flowchart layout for the argument map: the main claim on the
- * left, each argument's answers in the column to its right, joined by lines.
- * Depth runs across, so a deep argument needs one column per level rather
- * than one per leaf and the whole chart fits the page without scrolling.
- * Leaves take one row each, top to bottom; a parent sits centred beside its
- * children. Within a parent, supporting answers come first, then opposing
- * ones, strongest first in each. Pure and dependency-free.
+ * Flowchart layout for the argument map, in either direction.
+ *
+ * Vertical: the main claim at the top, each argument's answers in the row
+ * below it. Leaves take one column each, left to right; a parent sits centred
+ * above its children.
+ * Horizontal: the main claim on the left, each argument's answers in the
+ * column to its right. Leaves take one row each, top to bottom; a parent sits
+ * centred beside its children.
+ *
+ * Either way depth runs along one axis, so a deep argument needs one row (or
+ * column) per level. Within a parent, supporting answers come first, then
+ * opposing ones, strongest first in each. Pure and dependency-free.
  */
 
 export const BOX_W = 40
 export const BOX_H = 18
-export const GAP_X = 22
-export const GAP_Y = 5
+/** Between one level and the next. */
+const DEPTH_GAP = 22
+/** Between neighbouring boxes at the same level. */
+const CROSS_GAP = { vertical: 6, horizontal: 5 } as const
+
+export type FlowDirection = 'vertical' | 'horizontal'
 
 export interface FlowBox {
   node: ShapeNode
@@ -26,7 +35,7 @@ export interface FlowBox {
 export interface FlowEdge {
   from: string
   to: string
-  /** SVG path from the parent's right middle to the child's left middle. */
+  /** SVG path from the parent's far edge to the child's near edge. */
   d: string
 }
 
@@ -44,7 +53,13 @@ function sortSiblings(a: ShapeNode, b: ShapeNode): number {
   return b.impact - a.impact
 }
 
-export function layoutFlowchart(shape: ShapeNode[]): FlowLayout {
+export function layoutFlowchart(shape: ShapeNode[], direction: FlowDirection = 'vertical'): FlowLayout {
+  const vertical = direction === 'vertical'
+  // Sizes along the depth axis and across it.
+  const depthSize = vertical ? BOX_H : BOX_W
+  const crossSize = vertical ? BOX_W : BOX_H
+  const crossGap = CROSS_GAP[direction]
+
   const ids = new Set(shape.map((n) => n.id))
   const children = new Map<string, ShapeNode[]>()
   const roots: ShapeNode[] = []
@@ -59,39 +74,47 @@ export function layoutFlowchart(shape: ShapeNode[]): FlowLayout {
   const boxes: FlowBox[] = []
   const edges: FlowEdge[] = []
   const seen = new Set<string>()
-  let row = 0
+  let leaves = 0
   let deepest = 0
 
-  // Returns the box's centre y. The seen-set stops a cycle from looping.
+  // Returns the box's centre on the cross axis. The seen-set stops a cycle
+  // from looping.
   const place = (n: ShapeNode, level: number): number => {
     seen.add(n.id)
     deepest = Math.max(deepest, level)
     const kids = (children.get(n.id) ?? []).filter((k) => !seen.has(k.id))
-    let cy: number
+    const d = level * (depthSize + DEPTH_GAP)
+    let c: number
     if (kids.length === 0) {
-      cy = row * (BOX_H + GAP_Y) + BOX_H / 2
-      row += 1
+      c = leaves * (crossSize + crossGap) + crossSize / 2
+      leaves += 1
     } else {
       const centres = kids.map((k) => place(k, level + 1))
-      cy = (centres[0] + centres[centres.length - 1]) / 2
-      const x0 = level * (BOX_W + GAP_X) + BOX_W
-      const x1 = (level + 1) * (BOX_W + GAP_X)
-      const xm = (x0 + x1) / 2
+      c = (centres[0] + centres[centres.length - 1]) / 2
+      const d0 = d + depthSize
+      const d1 = (level + 1) * (depthSize + DEPTH_GAP)
+      const dm = (d0 + d1) / 2
       kids.forEach((k, i) => {
-        edges.push({ from: n.id, to: k.id, d: `M ${x0} ${cy} H ${xm} V ${centres[i]} H ${x1}` })
+        const path = vertical
+          ? `M ${c} ${d0} V ${dm} H ${centres[i]} V ${d1}`
+          : `M ${d0} ${c} H ${dm} V ${centres[i]} H ${d1}`
+        edges.push({ from: n.id, to: k.id, d: path })
       })
     }
-    boxes.push({ node: n, x: level * (BOX_W + GAP_X), y: cy - BOX_H / 2, level })
-    return cy
+    const crossStart = c - crossSize / 2
+    boxes.push({ node: n, x: vertical ? crossStart : d, y: vertical ? d : crossStart, level })
+    return c
   }
   for (const r of roots) place(r, 0)
 
   unplaced += shape.filter((n) => n.parentId === null || ids.has(n.parentId)).length - seen.size
+  const crossExtent = Math.max(0, leaves * (crossSize + crossGap) - crossGap)
+  const depthExtent = boxes.length ? (deepest + 1) * (depthSize + DEPTH_GAP) - DEPTH_GAP : 0
   return {
     boxes,
     edges,
-    width: boxes.length ? (deepest + 1) * (BOX_W + GAP_X) - GAP_X : 0,
-    height: Math.max(0, row * (BOX_H + GAP_Y) - GAP_Y),
+    width: vertical ? crossExtent : depthExtent,
+    height: vertical ? depthExtent : crossExtent,
     unplaced,
   }
 }
