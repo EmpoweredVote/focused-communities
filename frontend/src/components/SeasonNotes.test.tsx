@@ -122,7 +122,7 @@ describe('SeasonNotes as a panel', () => {
     expect(screen.queryByText(/new this season/i)).not.toBeInTheDocument()
   })
 
-  it('offers the nearest earlier season and switches to it', () => {
+  it('lists every season and switches to the one picked', () => {
     const picked: number[] = []
     render(
       <SeasonNotes
@@ -131,8 +131,11 @@ describe('SeasonNotes as a panel', () => {
         onSelectSeason={(n) => picked.push(n)}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Read the Season 2 wording' }))
-    expect(picked).toEqual([2])
+    // The season being read is marked, not offered.
+    expect(screen.queryByRole('button', { name: /^Season 3/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Season 2/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Season 1/ }))
+    expect(picked).toEqual([2, 1])
   })
 
   it('summarises how the positions changed', () => {

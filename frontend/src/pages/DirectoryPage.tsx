@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { useCommunities } from '../hooks/useCommunities'
 import { useCompassCategories } from '../hooks/useCompassCategories'
 import { Header } from '../components/Header'
-import { CategoryIcon } from '../components/CategoryIcon'
+import { CategoryBadge, CategoryIcon } from '../components/CategoryIcon'
 import { StewardshipSection } from '../components/StewardshipSection'
+import { TopicCard } from '../components/TopicCard'
+import { categoryTone } from '../lib/category'
 import type { Community } from '../types'
 
 /**
@@ -152,16 +154,20 @@ export default function DirectoryPage() {
     <>
       <Header />
 
-      {/* Page header and search, centred */}
-      <div className="border-b border-border-light bg-surface-primary">
-        <div className="max-w-6xl mx-auto px-4 md:px-8 pt-8 pb-6 text-center">
-          <h1 className="text-2xl md:text-3xl font-extrabold text-text-body">Find your issue</h1>
-          <p className="mt-3 text-sm text-text-secondary">
+      {/* Page header and search, centred, on a teal brand band. White text
+          clears 4.5:1 across it (6.66:1 on #00657C, 11.69:1 on #003E4D; the
+          85% white of the intro line 5.30:1); the search bar stays white. */}
+      <div className="bg-gradient-to-br from-ev-teal to-ev-teal-dark">
+        <div className="max-w-6xl mx-auto px-4 md:px-8 pt-10 pb-8 text-center">
+          <h1 className="text-2xl md:text-3xl font-extrabold text-white">Find your issue</h1>
+          <p className="mt-3 text-sm text-white/85">
             Each community is one issue from the Empowered Compass, with its question, the range of views, and the argument so far.
           </p>
 
           {/* One bar: search on the left, the category menu built into its right end. */}
-          <div className="mt-6 flex h-12 w-full items-stretch rounded-xl border border-border-medium bg-surface-card text-left shadow-sm transition-colors focus-within:border-ev-teal focus-within:ring-4 focus-within:ring-ev-teal/15 dark:focus-within:border-ev-teal-light dark:focus-within:ring-ev-teal-light/20">
+          {/* No coloured ring on focus: the white bar on the teal band, the
+              caret and a slightly deeper shadow mark it. */}
+          <div className="mt-6 flex h-12 w-full items-stretch rounded-xl border border-transparent bg-surface-card text-left shadow-md transition-shadow focus-within:shadow-lg">
             <label className="relative flex min-w-0 flex-1 items-center">
               <span className="sr-only">Search communities</span>
               {/* Magnifying glass: a ring and a handle. */}
@@ -262,9 +268,7 @@ export default function DirectoryPage() {
                   Back to all topics
                 </button>
                 <h2 className="mt-3 flex items-center gap-2.5 text-xl font-bold text-text-body">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-hover text-text-primary">
-                    <CategoryIcon title={category} className="h-5 w-5" />
-                  </span>
+                  <CategoryBadge title={category} className="h-9 w-9" iconClassName="h-5 w-5" />
                   {category}
                 </h2>
               </div>
@@ -310,9 +314,7 @@ export default function DirectoryPage() {
                     {section.title && (
                       <div className="mb-4 flex items-center justify-between gap-4">
                         <h2 className="flex items-center gap-2.5 text-lg font-bold text-text-body">
-                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-hover text-text-primary">
-                            <CategoryIcon title={section.title} className="h-[18px] w-[18px]" />
-                          </span>
+                          <CategoryBadge title={section.title} className="h-9 w-9" iconClassName="h-[19px] w-[19px]" />
                           {section.title}
                         </h2>
                         <button
@@ -422,7 +424,7 @@ function CategoryMenu({
           selected ? 'font-semibold text-text-body' : 'text-text-secondary'
         }`}
       >
-        <span className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md ${selected ? 'bg-ev-teal text-white dark:bg-ev-teal-light dark:text-surface-primary' : 'bg-surface-hover text-text-primary'}`}>
+        <span className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full ${selected ? 'bg-ev-teal text-white dark:bg-ev-teal-light dark:text-surface-primary' : label ? `${categoryTone(label).badge} ${categoryTone(label).text}` : 'bg-surface-hover text-text-primary'}`}>
           {label ? (
             <CategoryIcon title={label} className="h-4 w-4" />
           ) : (
@@ -449,7 +451,7 @@ function CategoryMenu({
         className="flex h-full items-center gap-2 rounded-r-xl px-3 sm:px-4 text-sm font-medium text-text-body transition-colors hover:bg-surface-hover focus:outline-none focus-visible:bg-surface-hover"
       >
         {value ? (
-          <CategoryIcon title={value} className="h-4 w-4 text-text-primary" />
+          <CategoryIcon title={value} className={`h-4 w-4 ${categoryTone(value).text}`} />
         ) : (
           <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4 text-text-secondary" aria-hidden="true">
             <path d="M2 4.75A.75.75 0 0 1 2.75 4h14.5a.75.75 0 0 1 0 1.5H2.75A.75.75 0 0 1 2 4.75Zm3 5A.75.75 0 0 1 5.75 9h8.5a.75.75 0 0 1 0 1.5h-8.5A.75.75 0 0 1 5 9.75Zm3 5a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Z" />
@@ -484,30 +486,11 @@ function CategoryMenu({
 function CommunityCard({ entry }: { entry: Entry }) {
   const { community, question } = entry
   return (
-    <Link
+    <TopicCard
       to={`/communities/${community.slug}`}
-      className="group flex h-full flex-col rounded-xl border border-border-light bg-surface-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-ev-teal hover:shadow-md focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring dark:hover:border-ev-teal-light"
-    >
-      <span className="font-semibold leading-snug text-text-body">{community.name}</span>
-      {question ? (
-        <span className="mt-2 flex gap-2.5">
-          <span className="mt-0.5 w-1 flex-shrink-0 self-stretch rounded-full bg-ev-yellow" aria-hidden="true" />
-          <span className="text-[15px] leading-snug text-text-body">{question}</span>
-        </span>
-      ) : (
-        <span className="mt-2 text-sm leading-relaxed text-text-secondary line-clamp-3">{community.description}</span>
-      )}
-      <span className="mt-auto pt-4 inline-flex items-center gap-1 text-sm font-medium text-text-primary">
-        Open community
-        <svg
-          viewBox="0 0 20 20"
-          fill="currentColor"
-          className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-          aria-hidden="true"
-        >
-          <path fillRule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.64l-3.97-3.97a.75.75 0 1 1 1.06-1.06l5.25 5.25a.75.75 0 0 1 0 1.06l-5.25 5.25a.75.75 0 1 1-1.06-1.06l3.97-3.97H3.75A.75.75 0 0 1 3 10Z" clipRule="evenodd" />
-        </svg>
-      </span>
-    </Link>
+      name={community.name}
+      question={question}
+      description={community.description}
+    />
   )
 }

@@ -13,10 +13,9 @@ import {
 import { ClaimCardSkeleton } from '../SkeletonCard'
 import { ClaimParamNotice } from './ClaimBreadcrumb'
 import { ClaimStack } from './ClaimStack'
-import { stackIndent, stackIndentFlat } from '../../lib/claimStack'
+import { FocusedClaim } from './FocusedClaim'
 import { ClaimColumns, type ColumnFeed } from './ClaimColumns'
 import { ClaimComposer } from './ClaimComposer'
-import { ImpactControl } from './ImpactControl'
 import { TreeMinimap } from './TreeMinimap'
 import type { ClaimSide } from '../../types'
 
@@ -94,7 +93,6 @@ export function ArgumentTree({ communityId, showMap = true }: ArgumentTreeProps)
   // Also read when the map is drawn elsewhere: the main claim's stats line
   // comes from it. Same cache entry as the map tab, so no second request.
   const shapeQuery = useTreeShape(communityId)
-  const [explainerOpen, setExplainerOpen] = useState(false)
 
   // One response carries page one of both columns and a separate
   // { cursor, hasMore } for each. The two advance independently, so each side
@@ -227,130 +225,24 @@ export function ArgumentTree({ communityId, showMap = true }: ArgumentTreeProps)
               is the last box, set in one step further. */}
           <ClaimStack trail={node.breadcrumb} onJump={focusClaim} />
 
-          {/* The claim in focus is an article, not a ClaimCard: a card is a
-              <button> that moves you somewhere, and this is the claim you are
-              already on. It is also what lets the rating control below sit
-              outside a button, which is the only valid place for it. */}
-          <article
-            data-focused-claim={node.claim.id}
-            style={{ marginLeft: stackIndent(node.breadcrumb.length) }}
-            className={`relative rounded-lg border border-border-light bg-surface-card p-5 ${
-              node.breadcrumb.length > 0 ? 'mt-2 ring-1 ring-text-primary' : 'mt-3'
-            }`}
-          >
-            {node.breadcrumb.length > 0 && (
-              <span
-                aria-hidden="true"
-                className="absolute -left-3 -top-2 h-8 w-3 rounded-bl-md border-b border-l border-border-medium"
-              />
-            )}
-            {/* What the reader is looking at: the argument's main claim, or one
-                argument opened from a column. Side is relative to the claim it
-                answers, which is why the opened one says "argument", not which
-                claim above it is its parent (the trail cannot promise that). */}
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-text-primary">
-              {node.claim.side === null ? (
-                <>
-                  Main claim
-                  <button
-                    type="button"
-                    aria-expanded={explainerOpen}
-                    aria-controls={`${headingId}-explainer`}
-                    aria-label="How this works"
-                    onClick={() => setExplainerOpen((o) => !o)}
-                    className="grid h-5 w-5 place-items-center rounded-full text-text-secondary normal-case hover:bg-surface-hover hover:text-text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
-                  >
-                    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" className="h-4 w-4">
-                      <path fillRule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.25v3.25a.75.75 0 0 0 1.5 0v-4A.75.75 0 0 0 10 9H9Z" clipRule="evenodd" />
-                    </svg>
-                  </button>
-                </>
-              ) : (
-                <>
-                  <span aria-hidden="true">{node.claim.side === 'supports' ? '+' : '−'}</span>
-                  {node.claim.side === 'supports' ? 'Supporting argument' : 'Opposing argument'}
-                </>
-              )}
-              {/* Same reason as the stack above: once the indent has stopped
-                  stepping, the step number is what places this claim. */}
-              {stackIndentFlat(node.breadcrumb.length) && (
-                <span className="font-normal normal-case text-text-muted">
-                  {'·'} step {node.breadcrumb.length}
-                </span>
-              )}
-            </p>
-            {node.claim.side === null && explainerOpen && (
-              <div
-                id={`${headingId}-explainer`}
-                data-testid="main-claim-explainer"
-                className="mb-3 rounded-lg border border-border-light bg-surface-primary p-3 text-sm text-text-secondary"
-              >
-                <p className="font-semibold text-text-body">How this works</p>
-                <ul className="mt-1.5 list-disc space-y-1 pl-5">
-                  <li>This is the claim being argued about.</li>
-                  <li>Supporting arguments are reasons it is true; opposing arguments are reasons it is not.</li>
-                  <li>Every argument can be argued about too. Open one to see the arguments for and against it.</li>
-                  <li>Rate how much an argument matters. Stronger arguments rise to the top of their column.</li>
-                  <li>The Argument map tab shows the whole argument, with each one under the argument it answers.</li>
-                </ul>
-              </div>
-            )}
-            {node.claim.isHidden || node.claim.body.trim() === '' ? (
-              <p className="text-lg italic leading-relaxed text-text-muted">This claim was removed.</p>
-            ) : (
-              <p className="text-lg font-semibold leading-snug text-text-body">{node.claim.body}</p>
-            )}
-            <p className="mt-3 text-sm text-text-secondary">
-              {node.claim.childSupports} supporting {'·'} {node.claim.childOpposes} opposing
-              {/* The whole argument's size, only on the main claim and only when
-                  the map describes every level: a cut map cannot count. */}
-              {node.claim.side === null &&
-                shapeQuery.data &&
-                !shapeQuery.data.meta.truncated &&
-                shapeQuery.data.meta.completeThroughDepth !== null &&
-                shapeQuery.data.nodes.length > 1 && (
-                  <span data-testid="main-claim-stats">
-                    {' · '}
-                    {shapeQuery.data.nodes.length - 1} arguments in all {'·'}{' '}
-                    {(() => {
-                      const levels = Math.max(...shapeQuery.data.nodes.map((n) => n.depth))
-                      return `${levels} ${levels === 1 ? 'level' : 'levels'} deep`
-                    })()}
-                  </span>
-                )}
-            </p>
-            {/* The same mark the card and the map give this claim. Without it,
-                zooming in is where a merged claim turns back into an ordinary
-                one — exactly where the reader is looking hardest. The target
-                may be outside this payload, so it is named nowhere. */}
-            {node.claim.mergedInto && (
-              <p data-testid="focused-claim-merged" className="mt-1 text-xs text-text-muted">
-                Merged into another claim
-              </p>
-            )}
-            {/* The rating belongs to the claim, so it sits inside the claim's box.
-                This is an article, not a button, so the scale may live here. */}
-            {!node.claim.isHidden && node.claim.body.trim() !== '' && (
-              <div className="mt-4 border-t border-border-light pt-3">
-                <ImpactControl
-                  // Re-keyed per claim so the control is rebuilt rather than
-                  // reused. It holds its own mutation, and the displayed
-                  // selection falls back to the in-flight one: without this, a
-                  // rating still in flight for claim A shows as checked under
-                  // claim B, which is a statement about this reader's rating of
-                  // B and is false. The same instance would also announce A's
-                  // refusal under B through role="status".
-                  key={node.claim.id}
-                  claimId={node.claim.id}
-                  side={node.claim.side}
-                  impact={node.claim.impact}
-                  ratingCount={node.claim.ratingCount}
-                  myRating={node.claim.myRating}
-                  canRate={canWrite && !noWritesReason(node.claim)}
-                />
-              </div>
-            )}
-          </article>
+          {/* The claim in focus. The whole argument's size shows on the main
+              claim only, and only when the map describes every level: a cut
+              map cannot count. */}
+          <FocusedClaim
+            claim={node.claim}
+            depth={node.breadcrumb.length}
+            stats={
+              shapeQuery.data &&
+              !shapeQuery.data.meta.truncated &&
+              shapeQuery.data.meta.completeThroughDepth !== null &&
+              shapeQuery.data.nodes.length > 1
+                ? {
+                    arguments: shapeQuery.data.nodes.length - 1,
+                    levels: Math.max(...shapeQuery.data.nodes.map((n) => n.depth)),
+                  }
+                : null
+            }
+          />
 
 
           {/* ImpactControl renders no affordance at all when canRate is false
@@ -412,6 +304,9 @@ export function ArgumentTree({ communityId, showMap = true }: ArgumentTreeProps)
               supports={feed('supports', supportsPages)}
               opposes={feed('opposes', opposesPages)}
               onOpen={focusClaim}
+              // The rating sits under each argument in the columns rather
+              // than on the claim in focus.
+              canRate={(c) => canWrite && !noWritesReason(c)}
               onAdd={canWrite && !noWritesReason(node.claim) ? toggleAdd : undefined}
               adding={addingHere?.side ?? null}
               addForm={addingHere && composer(addingHere)}

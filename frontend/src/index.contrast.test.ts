@@ -103,8 +103,9 @@ interface Pair {
 const PAIRS: Pair[] = [
   // The impact bar: the fill against the bar's interior (the card), and the
   // outline that says how long the bar is (I5, I6).
-  { what: 'impact fill, supporting, against the bar interior', fg: '--color-claim-supports', bg: '--color-surface-card', floor: PART },
-  { what: 'impact fill, opposing, against the bar interior', fg: '--color-claim-opposes', bg: '--color-surface-card', floor: PART },
+  // Supporting is the bright yellow; its outline is what has to clear 3:1.
+  { what: 'impact fill outline, supporting, against the bar interior', fg: '--color-claim-supports-edge', bg: '--color-surface-card', floor: PART },
+  { what: 'impact fill, opposing, against the bar interior', fg: '--color-claim-opposes-line', bg: '--color-surface-card', floor: PART },
   { what: 'impact fill, no side, against the bar interior', fg: '--color-claim-neutral', bg: '--color-surface-card', floor: PART },
   { what: 'the impact bar outline against the card', fg: '--color-impact-track', bg: '--color-surface-card', floor: PART },
   // The chosen rating step against an unchosen one, which is the card.
@@ -114,10 +115,15 @@ const PAIRS: Pair[] = [
   { what: 'a link on the page background', fg: '--color-link', bg: '--color-surface-secondary', floor: TEXT },
   { what: 'a hovered link on a card', fg: '--color-link-hover', bg: '--color-surface-card', floor: TEXT },
   { what: 'a hovered link on the page background', fg: '--color-link-hover', bg: '--color-surface-secondary', floor: TEXT },
-  // The side rules and the minimap ramp, which were measured before and are
-  // kept measured: a token moves, this notices.
-  { what: 'the supporting rule under a column heading', fg: '--color-claim-supports', bg: '--color-surface-card', floor: PART },
-  { what: 'the opposing rule under a column heading', fg: '--color-claim-opposes', bg: '--color-surface-card', floor: PART },
+  // The opposing rule and card edge, on the card and on the page background.
+  // (The supporting ones are the bright yellow and decorative: the side is
+  // said in words beside them. See --color-claim-supports-line.) Then the
+  // outline on a map box or slice, a legend swatch and the add button; then
+  // the minimap ramp, measured before and kept measured.
+  { what: 'the opposing rule under a column heading', fg: '--color-claim-opposes-line', bg: '--color-surface-card', floor: PART },
+  { what: 'an opposing line on the page background', fg: '--color-claim-opposes-line', bg: '--color-surface-secondary', floor: PART },
+  { what: 'the outline on a supporting shape', fg: '--color-claim-supports-edge', bg: '--color-surface-card', floor: PART },
+  { what: 'the outline on an opposing shape', fg: '--color-claim-opposes-edge', bg: '--color-surface-card', floor: PART },
   { what: 'a low-impact minimap dot', fg: '--color-minimap-impact-low', bg: '--color-surface-card', floor: PART },
   { what: 'a moderate-impact minimap dot', fg: '--color-minimap-impact-moderate', bg: '--color-surface-card', floor: PART },
   { what: 'a high-impact minimap dot', fg: '--color-minimap-impact-high', bg: '--color-surface-card', floor: PART },

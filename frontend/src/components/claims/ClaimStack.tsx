@@ -14,8 +14,8 @@ const SIDE_LABEL: Record<ClaimSide, string> = {
   opposes: 'Opposing argument',
 }
 const SIDE_EDGE: Record<ClaimSide, string> = {
-  supports: 'border-l-claim-supports [border-left-style:solid]',
-  opposes: 'border-l-claim-opposes [border-left-style:dashed]',
+  supports: 'border-l-claim-supports-line [border-left-style:solid]',
+  opposes: 'border-l-claim-opposes-line [border-left-style:solid]',
 }
 
 // Long trails fold in the middle, as the breadcrumb did: the main claim and

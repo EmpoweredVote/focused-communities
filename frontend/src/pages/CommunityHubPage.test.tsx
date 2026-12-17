@@ -177,8 +177,8 @@ describe('CommunityHubPage seasons', () => {
     mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
     renderPage('/communities/test-slug?season=999')
     expect(requestedSeasons()).toContain(999)
-    // Selector follows the season actually shown, not the one requested.
-    expect(screen.getByLabelText('Season')).toHaveValue('2')
+    // A fallback is not an earlier season: no "back to current" line.
+    expect(screen.queryByTestId('earlier-season')).not.toBeInTheDocument()
     // The fallback notice precedes the question.
     const notice = screen.getByTestId('season-fallback')
     const question = screen.getByText('Question for Season Two')
@@ -187,9 +187,9 @@ describe('CommunityHubPage seasons', () => {
 
   it('updates ?season= with replace, so back skips season changes', () => {
     mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
-    renderPage('/communities/test-slug', ['/earlier'])
-    fireEvent.change(screen.getByLabelText('Season'), { target: { value: '1' } })
-    expect(screen.getByTestId('loc')).toHaveTextContent('?season=1')
+    renderPage('/communities/test-slug?tab=positions', ['/earlier'])
+    fireEvent.click(screen.getByRole('button', { name: /^Season One/ }))
+    expect(screen.getByTestId('loc')).toHaveTextContent('season=1')
     fireEvent.click(screen.getByText('go-back'))
     expect(screen.getByTestId('loc')).toHaveTextContent(/^\/earlier$/)
   })
@@ -218,28 +218,41 @@ describe('CommunityHubPage seasons', () => {
 
   it('does not unmount the forum band when the season changes', () => {
     mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
-    renderPage()
+    renderPage('/communities/test-slug?tab=positions')
     const discussion = screen.getByRole('heading', { name: 'Discussion', hidden: true })
     const form = screen.getByText('forum-form')
     expect(lifecycle.mounts).toBe(1)
 
-    fireEvent.change(screen.getByLabelText('Season'), { target: { value: '1' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Season One/ }))
 
     expect(screen.getByText('Question for Season One')).toBeInTheDocument()
-    expect(screen.getByTestId('loc')).toHaveTextContent('?season=1')
+    expect(screen.getByTestId('loc')).toHaveTextContent('season=1')
     expect(screen.getByRole('heading', { name: 'Discussion', hidden: true })).toBe(discussion)
     expect(screen.getByText('forum-form')).toBe(form)
     expect(lifecycle.mounts).toBe(1)
     expect(lifecycle.unmounts).toBe(0)
   })
 
+  it('offers the way back on every tab when an earlier season is open', () => {
+    mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
+    renderPage('/communities/test-slug?season=1')
+    expect(screen.getByTestId('earlier-season')).toHaveTextContent('You are reading Season One.')
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the current season' }))
+    expect(screen.getByTestId('loc')).toHaveTextContent('season=2')
+  })
+
+  it('has no season dropdown: seasons are switched in the notes on Positions', () => {
+    mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
+    renderPage('/communities/test-slug')
+    expect(screen.queryByLabelText('Season')).not.toBeInTheDocument()
+  })
+
   it('marks the previous season stale while the next one loads', () => {
     mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
     stale = true
     const { container } = renderPage('/communities/test-slug?season=1')
-    // Old content stays visible but is marked busy; the selector shows the request.
+    // Old content stays visible but is marked busy.
     expect(screen.getByText('Question for Season Two')).toBeInTheDocument()
-    expect(screen.getByLabelText('Season')).toHaveValue('1')
     const busy = container.querySelectorAll('[aria-busy="true"]')
     expect(busy.length).toBeGreaterThanOrEqual(2)
     busy.forEach((el) => expect(el.className).toMatch(/opacity-50/))
@@ -428,12 +441,12 @@ describe('CommunityHubPage tabs', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Question for Season Two')
   })
 
-  it('keeps the argument map on the page on every tab, not in a tab of its own', () => {
+  it('shows the argument map on the Arguments tab only', () => {
     mockSeasons({ seasons: [s1, s2], defaultSeason: 2 })
     renderPage('/communities/test-slug')
-    expect(screen.getAllByText('argument-map').length).toBeGreaterThan(0)
+    expect(screen.getByText('argument-map')).toBeVisible()
     fireEvent.click(screen.getByRole('tab', { name: 'Discussion' }))
-    expect(screen.getAllByText('argument-map').length).toBeGreaterThan(0)
+    expect(screen.getByText('argument-map')).not.toBeVisible()
   })
 
   it('switches from Arguments to Discussion, and keeps the choice in the link', () => {

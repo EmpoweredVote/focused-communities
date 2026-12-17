@@ -67,7 +67,6 @@ export function SeasonNotes({ view, seasons, onSelectSeason, defaultSeason }: Se
   // A season with no earlier season in the topic's list is the topic's first:
   // nothing changed, so a change label would describe a change that never happened.
   const isFirstSeason = seasons !== undefined && seasons.length > 0 && earlier.length === 0
-  const previous = earlier.length > 0 ? earlier.reduce((a, b) => (b.number > a.number ? b : a)) : null
 
   const label = !isFirstSeason && view.changeClass ? CHANGE_LABEL[view.changeClass] : undefined
   const reworded = view.chairs.filter((c) => c.changeSince === 'reworded').length
@@ -81,7 +80,10 @@ export function SeasonNotes({ view, seasons, onSelectSeason, defaultSeason }: Se
 
   const hasTopicPart = isFirstSeason || !!label || !!topicNote
   const hasPositionsPart = reworded + carried > 0
-  if (!home && !hasTopicPart && !hasPositionsPart && !seasonNote && !rationale) return null
+  // Every season, to move between them: the panel is the one season switcher.
+  const allSeasons = [...(seasons ?? [])].sort((a, b) => b.number - a.number)
+  const hasSwitcher = !!onSelectSeason && allSeasons.length > 1
+  if (!home && !hasTopicPart && !hasPositionsPart && !seasonNote && !rationale && !hasSwitcher) return null
 
   return (
     <section
@@ -176,14 +178,43 @@ export function SeasonNotes({ view, seasons, onSelectSeason, defaultSeason }: Se
           </div>
         )}
 
-        {previous && onSelectSeason && (
-          <button
-            type="button"
-            onClick={() => onSelectSeason(previous.number)}
-            className="self-start text-ev-teal dark:text-ev-teal-light font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring rounded"
-          >
-            Read the {previous.name} wording
-          </button>
+        {/* All seasons, newest first. The one being read is marked and is
+            not a button; the rest open that season's wording. */}
+        {hasSwitcher && onSelectSeason && (
+          <nav aria-label="Seasons" className="border-t border-border-light pt-3">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-1.5">
+              Seasons
+            </h3>
+            <ul className="flex flex-col gap-1">
+              {allSeasons.map((s) => {
+                const tag =
+                  s.status === 'open' ? 'current' : s.status === 'closed' ? 'past wording' : s.status === 'draft' ? 'draft, not published' : null
+                const text = (
+                  <>
+                    {s.name}
+                    {tag && <span className="text-text-muted font-normal"> · {tag}</span>}
+                  </>
+                )
+                return (
+                  <li key={s.number}>
+                    {s.number === current ? (
+                      <span aria-current="true" className="block rounded px-2 py-1 font-semibold text-text-body bg-surface-hover">
+                        {text}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onSelectSeason(s.number)}
+                        className="block w-full rounded px-2 py-1 text-left font-medium text-ev-teal dark:text-ev-teal-light hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                      >
+                        {text}
+                      </button>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
         )}
 
         {seasonNote && (

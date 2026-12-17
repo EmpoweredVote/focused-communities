@@ -4,11 +4,19 @@ import { describeNode } from '../../lib/claimLabel'
 import { ArgumentFlowchart } from './ArgumentFlowchart'
 import { ArgumentSunburst } from './ArgumentSunburst'
 
-export type MapView = 'flowchart' | 'sunburst'
-const VIEWS: { id: MapView; label: string }[] = [
-  { id: 'flowchart', label: 'Flowchart' },
-  { id: 'sunburst', label: 'Sunburst' },
+export type MapView = 'flowchart' | 'flowchart-horizontal' | 'sunburst'
+// `short` is shown on phones, where the three full labels do not fit a row.
+const VIEWS: { id: MapView; label: string; short: string }[] = [
+  { id: 'flowchart', label: 'Flowchart (vertical)', short: 'Vertical' },
+  { id: 'flowchart-horizontal', label: 'Flowchart (horizontal)', short: 'Horizontal' },
+  { id: 'sunburst', label: 'Sunburst', short: 'Sunburst' },
 ]
+// How each view reads, for the line under the map.
+const VIEW_HINT: Record<MapView, string> = {
+  flowchart: 'each row answers the one above it',
+  'flowchart-horizontal': 'each column answers the one to its left',
+  sunburst: 'outer rings answer inner ones',
+}
 
 /**
  * How much room the drawing gets.
@@ -25,9 +33,11 @@ const VIEWS: { id: MapView; label: string }[] = [
 export type MapSize = 'band' | 'page'
 
 const DRAWING_CLASS: Record<MapSize, { flowchart: string; sunburst: string }> = {
+  // One box for both views, so switching keeps the band one size; each
+  // drawing scales to fit it and sits centred.
   band: {
-    flowchart: 'mx-auto block h-[17rem] w-auto max-w-full',
-    sunburst: 'mx-auto block h-[17rem] w-auto max-w-full',
+    flowchart: 'mx-auto block h-[20rem] w-full sm:h-[26rem]',
+    sunburst: 'mx-auto block h-[20rem] w-full sm:h-[26rem]',
   },
   page: {
     flowchart: 'mx-auto block h-auto w-full',
@@ -94,7 +104,7 @@ export function ArgumentMapView({
         <p className="text-xs text-text-muted">Point at an argument to read it; select it to open it.</p>
       </div>
 
-      <div role="tablist" aria-label="How to show the map" className="mb-4 flex gap-5 border-b border-border-light">
+      <div role="tablist" aria-label="How to show the map" className="mb-4 flex gap-4 overflow-x-auto border-b border-border-light sm:gap-5">
         {VIEWS.map((v) => (
           <button
             key={v.id}
@@ -111,25 +121,29 @@ export function ArgumentMapView({
             onKeyDown={(e) => {
               if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
               e.preventDefault()
-              const next = VIEWS[(VIEWS.findIndex((x) => x.id === view) + 1) % VIEWS.length]
+              const step = e.key === 'ArrowRight' ? 1 : VIEWS.length - 1
+              const next = VIEWS[(VIEWS.findIndex((x) => x.id === view) + step) % VIEWS.length]
               setView(next.id)
               setActive(null)
               document.getElementById(`${tabId}-${next.id}`)?.focus()
             }}
-            className={`-mb-px border-b-2 px-1 pb-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-1 pb-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${
               view === v.id
                 ? 'border-text-primary text-text-primary'
                 : 'border-transparent text-text-secondary hover:text-text-body'
             }`}
           >
-            {v.label}
+            {/* The full label names the tab for screen readers at every width. */}
+            <span className="sm:hidden" aria-hidden="true">{v.short}</span>
+            <span className="sr-only sm:not-sr-only">{v.label}</span>
           </button>
         ))}
       </div>
 
       <div role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${view}`}>
-        {view === 'flowchart' ? (
+        {view !== 'sunburst' ? (
           <ArgumentFlowchart
+            direction={view === 'flowchart' ? 'vertical' : 'horizontal'}
             shape={nodes}
             focusedId={focusedId}
             activeId={active?.id ?? null}
@@ -156,18 +170,16 @@ export function ArgumentMapView({
           5.50:1. Dark mode already used black; this makes it one rule. */}
       <div aria-hidden="true" className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-text-secondary">
         <span className="inline-flex items-center gap-1.5">
-          <span className="grid h-3.5 w-3.5 place-items-center rounded-sm bg-claim-supports text-[10px] font-bold leading-none text-black">+</span>
+          <span className="grid h-3.5 w-3.5 place-items-center rounded-sm border border-claim-supports-edge bg-claim-supports text-[10px] font-bold leading-none text-black">+</span>
           Supports
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="grid h-3.5 w-3.5 place-items-center rounded-sm border border-dashed border-text-body bg-claim-opposes text-[10px] font-bold leading-none text-black dark:border-black">−</span>
+          <span className="grid h-3.5 w-3.5 place-items-center rounded-sm border border-claim-opposes-edge bg-claim-opposes text-[10px] font-bold leading-none text-black">−</span>
           Opposes
         </span>
         <span>
           {levels} {levels === 1 ? 'level' : 'levels'} deep ·{' '}
-          {view === 'flowchart' ? 'each column answers the one to its left' : 'outer rings answer inner ones'}
-          {/* Impact shading is a light-mode cue (dark mode fills are solid). */}
-          <span className="dark:hidden"> · stronger shade, higher impact</span>
+          {VIEW_HINT[view]}
         </span>
       </div>
 

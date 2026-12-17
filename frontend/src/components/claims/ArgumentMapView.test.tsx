@@ -33,7 +33,7 @@ describe('ArgumentMapView', () => {
     expect(screen.queryByTestId('argument-flowchart')).not.toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Sunburst' })).toHaveAttribute('aria-selected', 'true')
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Flowchart' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Flowchart (vertical)' }))
     expect(screen.getByTestId('argument-flowchart')).toBeInTheDocument()
   })
 
@@ -59,15 +59,15 @@ describe('ArgumentMapView', () => {
   it('draws a band at a fixed height and a page at the full width', () => {
     // The whole reason the size prop exists: the flowchart is one column per
     // level across and one row per leaf down, so a 72-claim argument squeezed
-    // into the band's 17rem becomes a sliver. A page lets the height follow.
+    // into the band's fixed height becomes a sliver. A page lets the height follow.
     const band = renderView({ size: 'band' })
-    expect(screen.getByTestId('argument-flowchart').getAttribute('class')).toContain('h-[17rem]')
+    expect(screen.getByTestId('argument-flowchart').getAttribute('class')).toContain('h-[20rem]')
     band.unmount()
 
     renderView({ size: 'page' })
     const cls = screen.getByTestId('argument-flowchart').getAttribute('class')!
     expect(cls).toContain('w-full')
-    expect(cls).not.toContain('h-[17rem]')
+    expect(cls).not.toContain('h-[20rem]')
   })
 
   it('says how many arguments are not drawn, rather than drawing a smaller argument silently', () => {

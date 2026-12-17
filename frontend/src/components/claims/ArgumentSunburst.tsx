@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import type { ShapeNode } from '../../types'
 import { describeNode } from '../../lib/claimLabel'
-import { impactWord } from '../../lib/impact'
 import { layoutSunburst } from '../../lib/sunburst'
 
 interface ArgumentSunburstProps {
@@ -18,16 +17,18 @@ interface ArgumentSunburstProps {
 const R = 100
 const CORE = 24
 
-// Dark mode: solid brand yellow and red fills with a black sign. Black beats
-// white on both (14.4:1 vs 1.5:1 on the yellow, 6.7:1 vs 3.1:1 on the red).
-// Impact shading is a light-mode cue; in dark mode low opacity turned the
-// fills muddy.
+// Solid bright brand yellow and green in both modes, with a black sign. Black
+// beats white on both (14.4:1 vs 1.5:1 on the yellow, 12.1:1 vs 1.7:1 on the
+// green). Impact is not shaded here: faded fills went flat in light mode and
+// muddy in dark, and weight is on each argument's own bar.
 const SIDE_FILL = {
   supports: 'fill-claim-supports',
   opposes: 'fill-claim-opposes',
 } as const
-// Stronger impact, stronger shade. Impact is never printed as a number.
-const IMPACT_OPACITY = { low: 0.35, moderate: 0.6, high: 0.9 } as const
+const SIDE_STROKE = {
+  supports: 'stroke-claim-supports-edge',
+  opposes: 'stroke-claim-opposes-edge',
+} as const
 
 function point(r: number, a: number): string {
   return `${(r * Math.cos(a)).toFixed(3)} ${(r * Math.sin(a)).toFixed(3)}`
@@ -117,10 +118,23 @@ export function ArgumentSunburst({ shape, focusedId, activeId, onActive, onOpen,
             <g key={node.id} data-arc={node.id} data-side={node.side ?? 'none'} {...handlers(node)}>
               <path
                 d={slicePath(r0, r1, a0, a1)}
-                className={`${SIDE_FILL[side]} stroke-surface-card ${removed ? '' : 'dark:[fill-opacity:1]'}`}
-                fillOpacity={removed ? 0.12 : IMPACT_OPACITY[impactWord(node.impact)]}
+                className={`${SIDE_FILL[side]} stroke-surface-card`}
+                fillOpacity={removed ? 0.12 : 1}
                 strokeWidth={1}
               />
+              {/* The slice's edge in its side's full colour, set just inside
+                  the card-coloured gap so neighbours stay apart. In light mode
+                  a low- or moderate-impact fill is under 3:1 against the card
+                  (1.6-2.7:1); this outline is what keeps the slice visible. */}
+              {/* A sliver too thin to inset is left to its fill. */}
+              {a1 - a0 > 2 / rm && (
+                <path
+                  d={slicePath(r0 + 0.75, r1 - 0.75, a0 + 0.75 / rm, a1 - 0.75 / rm)}
+                  fill="none"
+                  className={removed ? 'stroke-claim-neutral' : SIDE_STROKE[side]}
+                  strokeWidth={1}
+                />
+              )}
               {here && (
                 <path d={slicePath(r0, r1, a0, a1)} fill="none" className="stroke-text-body" strokeWidth={2} />
               )}
@@ -131,7 +145,7 @@ export function ArgumentSunburst({ shape, focusedId, activeId, onActive, onOpen,
                   textAnchor="middle"
                   dominantBaseline="central"
                   fontSize={Math.min(11, band * 0.6)}
-                  className={`pointer-events-none select-none fill-text-body font-bold ${removed ? '' : 'dark:fill-black'}`}
+                  className={`pointer-events-none select-none font-bold ${removed ? 'fill-text-body' : 'fill-black'}`}
                 >
                   {removed ? '×' : node.side === 'opposes' ? '−' : '+'}
                 </text>
@@ -141,7 +155,7 @@ export function ArgumentSunburst({ shape, focusedId, activeId, onActive, onOpen,
         })}
 
         <g data-arc={layout.root.id} data-side="none" {...handlers(layout.root)}>
-          <circle r={CORE - 1} className="fill-surface-hover stroke-border-medium" strokeWidth={rootHere ? 2.5 : 1} />
+          <circle r={CORE - 1} className="fill-surface-hover stroke-claim-neutral" strokeWidth={rootHere ? 2.5 : 1} />
           <text
             textAnchor="middle"
             dominantBaseline="central"

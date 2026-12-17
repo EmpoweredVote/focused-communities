@@ -1,8 +1,7 @@
 import { useMemo } from 'react'
 import type { ShapeNode } from '../../types'
 import { describeNode } from '../../lib/claimLabel'
-import { impactWord } from '../../lib/impact'
-import { BOX_H, BOX_W, layoutFlowchart } from '../../lib/flowchart'
+import { BOX_H, BOX_W, layoutFlowchart, type FlowDirection } from '../../lib/flowchart'
 
 interface ArgumentFlowchartProps {
   shape: ShapeNode[]
@@ -13,40 +12,48 @@ interface ArgumentFlowchartProps {
   onOpen: (id: string) => void
   /** How big to draw it: ArgumentMapView passes the size its context needs. */
   className?: string
+  /** Main claim at the top (vertical, the default) or on the left. */
+  direction?: FlowDirection
 }
 
-// Dark mode: solid brand yellow and red fills with a black sign. Black beats
-// white on both (14.4:1 vs 1.5:1 on the yellow, 6.7:1 vs 3.1:1 on the red).
-// Impact shading is a light-mode cue; in dark mode low opacity turned the
-// fills muddy.
+// Solid bright brand yellow and green in both modes, with a black sign. Black
+// beats white on both (14.4:1 vs 1.5:1 on the yellow, 12.1:1 vs 1.7:1 on the
+// green). Impact is not shaded here: faded fills went flat in light mode and
+// muddy in dark, and weight is on each argument's own bar.
 const SIDE_FILL = {
   supports: 'fill-claim-supports',
   opposes: 'fill-claim-opposes',
 } as const
-// Stronger impact, stronger shade, as on the sunburst. Never a printed number.
-const IMPACT_OPACITY = { low: 0.4, moderate: 0.65, high: 0.95 } as const
+// Every box is outlined in its side's deeper colour. In light mode a bright
+// fill is under 3:1 against the white card, so the outline is what holds the
+// box (supports 3.82:1, opposes 5.02:1, the main claim 6.01:1).
+const SIDE_STROKE = {
+  supports: 'stroke-claim-supports-edge',
+  opposes: 'stroke-claim-opposes-edge',
+} as const
 
 
 /**
- * The argument as a left-to-right flowchart: the main claim on the left, each
- * argument joined by a line to the one it answers. Drawn as one SVG that
+ * The argument as a flowchart, top to bottom or left to right: the main claim
+ * at the top (or on the left), each argument joined by a line to the one it
+ * answers. Drawn as one SVG that
  * scales to the width it is given, so the whole chart is always on screen.
- * Side is the box's colour (yellow supporting, coral opposing) plus a dashed
- * outline on opposing boxes (as on the cards) and a +/− mark, never colour
- * alone. Boxes carry no words:
+ * Side is the box's colour (yellow supporting, green opposing) plus a +/− mark,
+ * never colour alone. Boxes carry no words:
  * pointing at one names it in the line under the map.
  */
-export function ArgumentFlowchart({ shape, focusedId, activeId, onActive, onOpen, className = 'mx-auto block h-[17rem] w-auto max-w-full' }: ArgumentFlowchartProps) {
-  const layout = useMemo(() => layoutFlowchart(shape), [shape])
+export function ArgumentFlowchart({ shape, focusedId, activeId, onActive, onOpen, direction = 'vertical', className = 'mx-auto block h-[20rem] w-full sm:h-[26rem]' }: ArgumentFlowchartProps) {
+  const layout = useMemo(() => layoutFlowchart(shape, direction), [shape, direction])
   if (layout.boxes.length === 0) return null
 
   const pad = 4
   return (
     <svg
       data-testid="argument-flowchart"
+      data-direction={direction}
       viewBox={`${-pad} ${-pad} ${layout.width + 2 * pad} ${layout.height + 2 * pad}`}
-      // The same fixed height as the sunburst, so switching views keeps the
-      // band one size; a larger argument scales down to fit.
+      // The same box as the sunburst, so switching views keeps the band one
+      // size; the chart scales to fit it and sits centred.
       className={className}
       role="group"
       aria-label="Flowchart of this argument"
@@ -91,12 +98,12 @@ export function ArgumentFlowchart({ shape, focusedId, activeId, onActive, onOpen
               className={
                 node.side === null
                   ? 'fill-surface-hover'
-                  : `${SIDE_FILL[node.side]} ${removed ? '' : 'dark:[fill-opacity:1]'}`
+                  : SIDE_FILL[node.side]
               }
-              fillOpacity={node.side === null ? 1 : removed ? 0.15 : IMPACT_OPACITY[impactWord(node.impact)]}
+              fillOpacity={node.side !== null && removed ? 0.15 : 1}
             />
-            {/* Outline: dashed for opposing (as on the cards), and the marker
-                for the open argument or the one pointed at. */}
+            {/* Outline, and the marker for the open argument or the one
+                pointed at. */}
             <rect
               x={x}
               y={y}
@@ -104,9 +111,16 @@ export function ArgumentFlowchart({ shape, focusedId, activeId, onActive, onOpen
               height={BOX_H}
               rx={3}
               fill="none"
-              className={here ? 'stroke-text-primary' : active ? 'stroke-text-body' : 'stroke-border-medium'}
-              strokeWidth={here ? 2.5 : active ? 2 : 0.75}
-              strokeDasharray={!here && !active && node.side === 'opposes' ? '3 2' : undefined}
+              className={
+                here
+                  ? 'stroke-text-primary'
+                  : active
+                    ? 'stroke-text-body'
+                    : node.side === null || removed
+                      ? 'stroke-claim-neutral'
+                      : SIDE_STROKE[node.side]
+              }
+              strokeWidth={here ? 2.5 : active ? 2 : 1}
             />
             {sign && (
               <text
@@ -115,7 +129,7 @@ export function ArgumentFlowchart({ shape, focusedId, activeId, onActive, onOpen
                 textAnchor="middle"
                 dominantBaseline="central"
                 fontSize={11}
-                className={`pointer-events-none select-none fill-text-body font-bold ${removed ? '' : 'dark:fill-black'}`}
+                className={`pointer-events-none select-none font-bold ${removed ? 'fill-text-body' : 'fill-black'}`}
               >
                 {sign}
               </text>

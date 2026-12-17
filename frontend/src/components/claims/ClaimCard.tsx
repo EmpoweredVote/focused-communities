@@ -4,6 +4,11 @@ import { ImpactControl } from './ImpactControl'
 interface ClaimCardProps {
   claim: Claim
   onOpen: (id: string) => void
+  /**
+   * Whether this reader may rate this argument (canRateClaims() and the claim
+   * still taking ratings). When false the card shows the aggregate bar only.
+   */
+  canRate?: boolean
 }
 
 const SIDE_LABEL: Record<ClaimSide, string> = {
@@ -17,27 +22,34 @@ const SIDE_LABEL: Record<ClaimSide, string> = {
 // added from the + on the column heading once the card is opened, not here.
 
 const SIDE_BORDER: Record<ClaimSide, string> = {
-  supports: 'border-l-claim-supports [border-left-style:solid]',
-  opposes: 'border-l-claim-opposes [border-left-style:dashed]',
+  supports: 'border-l-claim-supports-line [border-left-style:solid]',
+  opposes: 'border-l-claim-opposes-line [border-left-style:solid]',
 }
 
-export function ClaimCard({ claim, onOpen }: ClaimCardProps) {
+export function ClaimCard({ claim, onOpen, canRate = false }: ClaimCardProps) {
   // `side` is null on a root. A root is never asked for inside a column, but it
   // must render rather than crash if it is.
   const side = claim.side
   // `body` is '' on a hidden claim — that is the tombstone, not missing data.
   const isTombstone = claim.isHidden || claim.body.trim() === ''
 
+  // Two parts: the button that opens the argument, then the rating under it.
+  // The rating is a radiogroup, and an interactive control may not nest inside
+  // a <button>, so the card is a box holding the two side by side.
   return (
+    <div
+      data-side={side ?? 'none'}
+      className={[
+        'overflow-hidden rounded-lg border border-l-4 border-border-light bg-surface-card shadow-sm',
+        side ? SIDE_BORDER[side] : 'border-l-border-medium',
+      ].join(' ')}
+    >
     <button
       type="button"
-      data-side={side ?? 'none'}
       onClick={() => onOpen(claim.id)}
       className={[
-        'group block w-full rounded-lg border border-l-4 border-border-light bg-surface-card p-4 text-left',
-        'shadow-sm transition-colors hover:bg-surface-hover',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring',
-        side ? SIDE_BORDER[side] : 'border-l-border-medium',
+        'group block w-full p-4 text-left transition-colors hover:bg-surface-hover',
+        'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring',
       ].join(' ')}
     >
       <div className="flex items-start">
@@ -52,29 +64,8 @@ export function ClaimCard({ claim, onOpen }: ClaimCardProps) {
         )}
       </div>
 
-      {/* Under the claim: how it is rated, then how far the argument goes
-          below it and who wrote it. Two fixed rows, so the card reads the same
-          in one column or two. */}
+      {/* Under the claim: how far the argument goes below it and who wrote it. */}
       <div className="mt-3 space-y-1.5 text-xs text-text-muted">
-        {!isTombstone && (
-          // The one impact readout on a card, and it lives in ImpactControl so
-          // that a card and an opened claim cannot drift into two different
-          // bars. `canRate` is false here, and is not a prop of the card: a
-          // card is itself a <button>, an interactive control may not nest
-          // inside one, and a column card is for moving to a claim rather than
-          // rating it. The scale belongs to the claim the reader has opened.
-          <div className="max-w-[12rem]">
-            <ImpactControl
-              claimId={claim.id}
-              side={side}
-              impact={claim.impact}
-              ratingCount={claim.ratingCount}
-              myRating={claim.myRating}
-              canRate={false}
-            />
-          </div>
-        )}
-
         {/* The merge target may be outside this payload, so the card says a
             merge happened and names nothing it cannot show. */}
         {!isTombstone && claim.mergedInto && <p>Merged into another claim</p>}
@@ -102,5 +93,23 @@ export function ClaimCard({ claim, onOpen }: ClaimCardProps) {
         </div>
       </div>
     </button>
+
+    {/* The rating, under each argument: the aggregate bar, and the scale for
+        a reader who may rate. Re-keyed per claim so an in-flight rating never
+        shows under another argument. */}
+    {!isTombstone && (
+      <div className="border-t border-border-light px-4 pb-3 pt-3 text-xs text-text-muted">
+        <ImpactControl
+          key={claim.id}
+          claimId={claim.id}
+          side={side}
+          impact={claim.impact}
+          ratingCount={claim.ratingCount}
+          myRating={claim.myRating}
+          canRate={canRate && !claim.mergedInto}
+        />
+      </div>
+    )}
+    </div>
   )
 }

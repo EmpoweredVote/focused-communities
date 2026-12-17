@@ -217,6 +217,15 @@ export function ClaimComposer({
   const tooLong = trimmed.length > BODY_MAX
   const error = touched && tooShort ? `An argument must be at least ${BODY_MIN} characters.` : ''
   const canSubmit = !tooShort && !tooLong && !create.isPending
+  // The minimum, said up front and counted down while typing, so the grey
+  // button never leaves the reader guessing why it will not add.
+  const left = BODY_MIN - trimmed.length
+  const hint =
+    trimmed.length === 0
+      ? `Write at least ${BODY_MIN} characters.`
+      : left > 0
+        ? `${left} more ${left === 1 ? 'character' : 'characters'} to go.`
+        : 'You can add it now.'
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -259,14 +268,18 @@ export function ClaimComposer({
       >
         {FIELD_LABEL[side]}
       </label>
+      <p id={`claim-composer-${side}-hint`} className="mt-1 text-xs text-text-muted">
+        {hint}
+      </p>
       <textarea
         id={`claim-composer-${side}`}
+        aria-describedby={`claim-composer-${side}-hint`}
         value={body}
         onChange={(e) => setBody(e.target.value)}
         onBlur={() => setTouched(true)}
         maxLength={BODY_MAX}
         rows={3}
-        className="mt-1 w-full resize-none rounded-lg border border-border-medium px-3 py-2 text-sm focus:outline-2 focus:outline-offset-2 focus:outline-focus-ring"
+        className="mt-2.5 w-full resize-none rounded-lg border border-border-medium px-3 py-2 text-sm focus:outline-2 focus:outline-offset-2 focus:outline-focus-ring"
       />
       <CharCounter value={body} max={BODY_MAX} />
       {error && <p className="mt-1 text-xs text-text-body">{error}</p>}
@@ -295,7 +308,13 @@ export function ClaimComposer({
         <button
           type="submit"
           disabled={!canSubmit}
-          className="rounded-lg bg-ev-coral px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ev-coral-hover disabled:cursor-not-allowed disabled:opacity-50"
+          // Brand teal with white text, as the page's other teal buttons (6.66:1;
+          // black on this teal would be 3.12:1). Dark mode takes the light teal
+          // with black text (8.48:1). No colour change on hover. Until the
+          // argument is long enough it is grey rather than faded teal: white on
+          // a half-opacity teal was 2.33:1; secondary text on the hover surface
+          // is 6.61:1 light, 9.96:1 dark.
+          className="rounded-lg bg-ev-teal px-4 py-2 text-sm font-semibold text-white dark:bg-ev-teal-light dark:text-black disabled:cursor-not-allowed disabled:bg-surface-hover disabled:text-text-secondary dark:disabled:bg-surface-hover dark:disabled:text-text-secondary"
         >
           {create.isPending ? 'Adding...' : 'Add argument'}
         </button>

@@ -39,9 +39,13 @@ interface ImpactControlProps {
 // against the bar's interior, which is the card surface, and all three clear
 // it in both modes — including the no-side fill, which used to borrow a
 // hairline colour and was invisible (I5).
+// A side's fill is its -line shade. Opposing green clears 3:1 against the
+// bar's interior (the card) on its own. Supporting is the bright brand yellow
+// (1.46:1 on white), so it is outlined in the deeper gold edge (3.82:1), as
+// the + button is, and the fill's length still reads.
 const SIDE_FILL: Record<ClaimSide, string> = {
-  supports: 'bg-claim-supports',
-  opposes: 'bg-claim-opposes',
+  supports: 'bg-claim-supports-line border border-claim-supports-edge',
+  opposes: 'bg-claim-opposes-line',
 }
 const NO_SIDE_FILL = 'bg-claim-neutral'
 
@@ -246,7 +250,9 @@ function RatingScale({ claimId, side, myRating }: RatingScaleProps) {
                 className={[
                   'block rounded-sm border',
                   checked
-                    ? `border-transparent ${fillFor(side)}`
+                    ? side === 'supports'
+                      ? SIDE_FILL.supports
+                      : `border-transparent ${fillFor(side)}`
                     : 'border-border-medium bg-surface-card hover:bg-surface-hover',
                   'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus-ring',
                 ].join(' ')}
