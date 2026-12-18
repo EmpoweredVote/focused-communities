@@ -81,7 +81,23 @@ export function SeasonNotes({ view, seasons, onSelectSeason, defaultSeason }: Se
 
   const hasTopicPart = isFirstSeason || !!label || !!topicNote
   const hasPositionsPart = reworded + carried > 0
-  if (!home && !hasTopicPart && !hasPositionsPart && !seasonNote && !rationale) return null
+  const back = home && onSelectSeason ? (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2.5 bg-surface-hover">
+      <span className="text-text-secondary">You are reading {view.season.name}.</span>
+      <button
+        type="button"
+        onClick={() => onSelectSeason(home.number)}
+        className="inline-flex items-center gap-1 text-ev-teal dark:text-ev-teal-light font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring rounded"
+      >
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" className="w-4 h-4">
+          <path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.61l3.97 3.97a.75.75 0 1 1-1.06 1.06l-5.25-5.25a.75.75 0 0 1 0-1.06l5.25-5.25a.75.75 0 1 1 1.06 1.06L5.61 9.25h10.64A.75.75 0 0 1 17 10Z" clipRule="evenodd" />
+        </svg>
+        Back to {home.name}
+      </button>
+    </div>
+  ) : null
+
+  if (!hasTopicPart && !hasPositionsPart && !seasonNote && !rationale) return back
 
   return (
     <section
@@ -89,21 +105,7 @@ export function SeasonNotes({ view, seasons, onSelectSeason, defaultSeason }: Se
       className="border border-border-light bg-surface-card rounded-lg text-sm"
     >
       {/* Outside the collapsible body, so the way back shows on mobile too. */}
-      {home && onSelectSeason && (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2.5 border-b border-border-light bg-surface-hover rounded-t-lg">
-          <span className="text-text-secondary">You are reading {view.season.name}.</span>
-          <button
-            type="button"
-            onClick={() => onSelectSeason(home.number)}
-            className="inline-flex items-center gap-1 text-ev-teal dark:text-ev-teal-light font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring rounded"
-          >
-            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" className="w-4 h-4">
-              <path fillRule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.61l3.97 3.97a.75.75 0 1 1-1.06 1.06l-5.25-5.25a.75.75 0 0 1 0-1.06l5.25-5.25a.75.75 0 1 1 1.06 1.06L5.61 9.25h10.64A.75.75 0 0 1 17 10Z" clipRule="evenodd" />
-            </svg>
-            Back to {home.name}
-          </button>
-        </div>
-      )}
+      {back && <div className="overflow-hidden rounded-t-lg border-b border-border-light">{back}</div>}
       {/* Mobile: one line that opens the notes. */}
       <button
         type="button"

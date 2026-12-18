@@ -150,6 +150,18 @@ describe('SeasonNotes as a panel', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
   })
 
+  it('keeps the way back without a disclosure or heading when there are no notes', () => {
+    const picked: number[] = []
+    render(
+      <SeasonNotes view={makeView({ season: season(2) })} seasons={[season(1), season(2), season(3)]}
+        defaultSeason={3} onSelectSeason={(n) => picked.push(n)} />,
+    )
+    expect(screen.queryByRole('button', { name: /what changed/i })).toBeNull()
+    expect(screen.queryByRole('heading')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Season 3' }))
+    expect(picked).toEqual([3])
+  })
+
   it('offers the way back to the default season while reading an earlier one', () => {
     const picked: number[] = []
     const seasons = [season(1), season(2)]

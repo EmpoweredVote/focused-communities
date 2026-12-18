@@ -1,11 +1,10 @@
-import { useMemo } from 'react'
 import type { ShapeNode } from '../../types'
 import { describeNode } from '../../lib/claimLabel'
 import { impactWord } from '../../lib/impact'
-import { BOX_H, BOX_W, layoutFlowchart } from '../../lib/flowchart'
+import { BOX_H, BOX_W, type FlowLayout } from '../../lib/flowchart'
 
 interface ArgumentFlowchartProps {
-  shape: ShapeNode[]
+  layout: FlowLayout
   focusedId: string
   /** The argument pointed at here or on the sunburst; both views highlight it. */
   activeId: string | null
@@ -36,8 +35,7 @@ const IMPACT_OPACITY = { low: 0.4, moderate: 0.65, high: 0.95 } as const
  * alone. Boxes carry no words:
  * pointing at one names it in the line under the map.
  */
-export function ArgumentFlowchart({ shape, focusedId, activeId, onActive, onOpen, className = 'mx-auto block h-[17rem] w-auto max-w-full' }: ArgumentFlowchartProps) {
-  const layout = useMemo(() => layoutFlowchart(shape), [shape])
+export function ArgumentFlowchart({ layout, focusedId, activeId, onActive, onOpen, className = 'mx-auto block h-[17rem] w-auto max-w-full' }: ArgumentFlowchartProps) {
   if (layout.boxes.length === 0) return null
 
   const pad = 4

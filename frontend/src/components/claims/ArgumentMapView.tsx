@@ -1,4 +1,6 @@
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
+import { layoutFlowchart } from '../../lib/flowchart'
+import { layoutSunburst } from '../../lib/sunburst'
 import type { ShapeNode } from '../../types'
 import { describeNode } from '../../lib/claimLabel'
 import { ArgumentFlowchart } from './ArgumentFlowchart'
@@ -42,7 +44,7 @@ interface ArgumentMapViewProps {
   /** A box or slice was picked. */
   onOpen: (id: string) => void
   size?: MapSize
-  /** Arguments the drawings skip because their parent is missing. */
+  /** Arguments dropped before building the shape. */
   unplaced?: number
   /** The shape is cut off: say so rather than let the drawing imply completeness. */
   cut?: boolean
@@ -66,7 +68,7 @@ export function ArgumentMapView({
   focusedId,
   onOpen,
   size = 'band',
-  unplaced = 0,
+  unplaced: dropped = 0,
   cut = false,
   completeThroughDepth = null,
   title = 'Argument map',
@@ -76,6 +78,12 @@ export function ArgumentMapView({
   const [active, setActive] = useState<ShapeNode | null>(null)
   const [view, setView] = useState<MapView>('flowchart')
 
+  // The flowchart can draw multiple roots. The sunburst can only draw one.
+  const layout = useMemo(
+    () => view === 'flowchart' ? layoutFlowchart(nodes) : layoutSunburst(nodes),
+    [view, nodes],
+  )
+  const unplaced = dropped + layout.unplaced
   const focused = nodes.find((n) => n.id === focusedId) ?? null
   const shown = active ?? focused
   const levels = nodes.reduce((m, n) => Math.max(m, n.depth), 0)
@@ -128,9 +136,9 @@ export function ArgumentMapView({
       </div>
 
       <div role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${view}`}>
-        {view === 'flowchart' ? (
+        {'boxes' in layout ? (
           <ArgumentFlowchart
-            shape={nodes}
+            layout={layout}
             focusedId={focusedId}
             activeId={active?.id ?? null}
             onActive={setActive}
@@ -139,7 +147,7 @@ export function ArgumentMapView({
           />
         ) : (
           <ArgumentSunburst
-            shape={nodes}
+            layout={layout}
             focusedId={focusedId}
             activeId={active?.id ?? null}
             onActive={setActive}
@@ -187,7 +195,7 @@ export function ArgumentMapView({
 
       {unplaced > 0 && (
         <p className="mt-2 text-xs text-text-muted">
-          {unplaced} {unplaced === 1 ? 'argument is' : 'arguments are'} not drawn: {unplaced === 1 ? 'it answers' : 'they answer'} one this map does not include.
+          {unplaced} {unplaced === 1 ? 'argument is' : 'arguments are'} not drawn in this view.
         </p>
       )}
       {cut && (
